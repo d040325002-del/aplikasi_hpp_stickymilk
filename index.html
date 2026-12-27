@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Sticky Milk — Aplikasi Perhitungan HPP</title>
+  <meta name="description" content="Aplikasi web perhitungan Harga Pokok Produksi (HPP) untuk usaha minuman Sticky Milk.">
+  <link rel="stylesheet" href="assets/css/style.css?v=3">
+</head>
+<body>
+  <!-- Splash pengecekan sesi singkat -->
+  <div id="authSplash" class="auth-splash">
+    <div class="auth-splash-card">
+      <div class="auth-splash-spinner"></div>
+      <span>Memeriksa sesi login...</span>
+    </div>
+  </div>
+
+  <!-- ===================== HALAMAN LOGIN ===================== -->
+  <div id="loginScreen" class="login-screen hidden">
+    <div class="login-card">
+      <!-- Panel kiri branding -->
+      <div class="login-brand-panel">
+        <div class="login-brand-top">
+          <div class="login-logo" aria-hidden="true">
+            <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
+              <rect x="11" y="13" width="18" height="22" rx="4" fill="#FAF3E8" stroke="#FFFFFF" stroke-width="1.5"/>
+              <path d="M12.2 21.5C15 19.5 18.5 23.5 21.5 21C24.2 18.8 26.8 22.2 27.8 21.3V31C27.8 32.7 26.5 34 24.8 34H15.2C13.5 34 12.2 32.7 12.2 31V21.5Z" fill="#8B5E3C"/>
+              <path d="M9.5 13.5H30.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M23 13L26 5.5" stroke="#FAF3E8" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="17" cy="27" r="1.4" fill="#FAF3E8" opacity="0.7"/>
+              <circle cx="22.5" cy="29.5" r="1.2" fill="#FAF3E8" opacity="0.7"/>
+            </svg>
+          </div>
+          <div>
+            <h2>Sticky Milk</h2>
+            <span>Sistem Perhitungan HPP</span>
+          </div>
+        </div>
+
+        <div class="login-brand-copy">
+          <h3>Kelola biaya produksi &amp; laba per gelas dengan mudah.</h3>
+          <p>Catat bahan baku, tenaga kerja, overhead pabrik, hingga laporan PDF otomatis dalam satu aplikasi yang aman dan sederhana.</p>
+        </div>
+
+        <ul class="login-feature-list">
+          <li>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+            <span>Perhitungan HPP &amp; margin otomatis real-time</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+            <span>Laporan siap cetak &amp; unduh PDF offline</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+            <span>Dilengkapi autentikasi &amp; hak akses Admin / Pengguna</span>
+          </li>
+        </ul>
+
+        <div class="login-brand-footer">
+          Pantai Hambawang Barat &bull; Pemilik: Norhamidah
+        </div>
+      </div>
+
+      <!-- Panel kanan form login -->
+      <div class="login-form-panel">
+        <div class="login-form-head">
+          <h1>Masuk ke Aplikasi</h1>
+          <p>Silakan masukkan username dan password akun Anda.</p>
+        </div>
+
+        <div id="loginFeedback" class="login-feedback hidden" role="alert"></div>
+
+        <form id="loginForm" class="login-form" novalidate>
+          <div class="form-group">
+            <label for="loginUsername">Username</label>
+            <input type="text" id="loginUsername" autocomplete="username" required placeholder="Masukkan username">
+          </div>
+
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <div class="password-field">
+              <input type="password" id="loginPassword" autocomplete="current-password" required placeholder="Masukkan password">
+              <button type="button" id="toggleLoginPasswordBtn" class="password-toggle" aria-label="Tampilkan password" title="Tampilkan / sembunyikan password">
+                <svg id="eyeOpenIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg id="eyeClosedIcon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-login">
+            <span>Login</span>
+          </button>
+        </form>
+
+        <!-- KOTAK AKUN DEMO -->
+        <div class="demo-account-box">
+          <div class="demo-box-header">
+            <span class="demo-pill">AKUN DEMO</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <p class="demo-box-desc">Gunakan akun demo berikut untuk mencoba aplikasi.</p>
+          <div class="demo-cred-list">
+            <div class="demo-cred-row">
+              <div>
+                <span class="demo-cred-label">Username</span>
+                <code class="demo-cred-val" id="demoUsernameVal">admin</code>
+              </div>
+              <button type="button" class="btn btn-soft btn-xs copy-btn" data-copy-target="demoUsernameVal" data-copy-label="Username">
+                Salin Username
+              </button>
+            </div>
+            <div class="demo-cred-row">
+              <div>
+                <span class="demo-cred-label">Password</span>
+                <code class="demo-cred-val" id="demoPasswordVal">StickyMilk123!</code>
+              </div>
+              <button type="button" class="btn btn-soft btn-xs copy-btn" data-copy-target="demoPasswordVal" data-copy-label="Password">
+                Salin Password
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="appShell" class="app-shell hidden">
+    <!-- Backdrop untuk sidebar mobile -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- SIDEBAR NAVIGASI -->
+    <aside id="sidebar" class="sidebar" aria-label="Menu Utama">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="32" height="32" fill="none">
+            <rect x="11" y="13" width="18" height="22" rx="4" fill="#FAF3E8" stroke="#FFFFFF" stroke-width="1.5"/>
+            <path d="M12.2 21.5C15 19.5 18.5 23.5 21.5 21C24.2 18.8 26.8 22.2 27.8 21.3V31C27.8 32.7 26.5 34 24.8 34H15.2C13.5 34 12.2 32.7 12.2 31V21.5Z" fill="#8B5E3C"/>
+            <path d="M9.5 13.5H30.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M23 13L26 5.5" stroke="#FAF3E8" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="17" cy="27" r="1.4" fill="#FAF3E8" opacity="0.7"/>
+            <circle cx="22.5" cy="29.5" r="1.2" fill="#FAF3E8" opacity="0.7"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <strong id="sidebarBrandName">Sticky Milk</strong>
+          <span>Kalkulator HPP</span>
+        </div>
+        <button id="sidebarCloseBtn" class="icon-btn mobile-only" type="button" aria-label="Tutup menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <nav class="nav-list">
+        <div class="nav-group-label">Ringkasan</div>
+        <button type="button" class="nav-item active" data-page="dashboard">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Dashboard</span>
+        </button>
+
+        <div class="nav-group-label">Data Utama & Biaya</div>
+        <button type="button" class="nav-item" data-page="identitas">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-6 9 6v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+          <span>1. Identitas Usaha</span>
+        </button>
+        <button type="button" class="nav-item" data-page="bahan">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6l1 6H8l1-6z"/><path d="M6 9h12l-1.5 11a2 2 0 0 1-2 1.7H9.5a2 2 0 0 1-2-1.7L6 9z"/></svg>
+          <span>2. Bahan Baku</span>
+        </button>
+        <button type="button" class="nav-item" data-page="tenaga-kerja">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>3. Tenaga Kerja</span>
+        </button>
+        <button type="button" class="nav-item" data-page="overhead">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span>4. Overhead Pabrik</span>
+        </button>
+        <button type="button" class="nav-item" data-page="produksi">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+          <span>5. Jumlah Produksi</span>
+        </button>
+
+        <div class="nav-group-label">Perhitungan & Laporan</div>
+        <button type="button" class="nav-item" data-page="total-biaya">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h8M8 14h2M14 14h2M8 18h2M14 18h2"/></svg>
+          <span>6. Total Biaya Produksi</span>
+        </button>
+        <button type="button" class="nav-item" data-page="hpp-unit">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5v1.5M12 16v1.5"/></svg>
+          <span>7. HPP per Unit</span>
+        </button>
+        <button type="button" class="nav-item" data-page="laporan">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>
+          <span>8. Laporan HPP</span>
+        </button>
+
+        <div class="nav-group-label" data-admin-only>Administrasi</div>
+        <button type="button" class="nav-item" data-page="akun" data-admin-only>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/></svg>
+          <span>9. Manajemen Akun</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card" id="sidebarUserCard">
+          <div class="user-avatar" id="sidebarUserAvatar">A</div>
+          <div class="user-meta">
+            <strong id="sidebarUserName">Administrator</strong>
+            <span id="sidebarUserRole" class="badge badge-admin">Admin</span>
+          </div>
+          <button type="button" id="sidebarLogoutBtn" class="icon-btn logout-icon-btn" title="Keluar (Logout)" aria-label="Logout">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+        <div class="source-legend">
+          <div class="legend-title">Keterangan Sumber Data</div>
+          <div class="legend-row">
+            <span class="badge badge-wawancara">Wawancara</span>
+            <span>Data asli pemilik</span>
+          </div>
+          <div class="legend-row">
+            <span class="badge badge-estimasi">Estimasi</span>
+            <span>Dapat diubah</span>
+          </div>
+        </div>
+        <div class="db-status" id="dbStatusBadge">
+          <span class="status-dot"></span>
+          <span>Menghubungkan MySQL...</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- AREA KONTEN UTAMA -->
+    <div class="main-area">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggleBtn" class="icon-btn mobile-only" type="button" aria-label="Buka menu">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
+          <div>
+            <h1 id="pageTitle" class="page-title">Dashboard</h1>
+            <p id="pageSubtitle" class="page-subtitle">Ringkasan biaya produksi, HPP per gelas, dan penjualan Sticky Milk.</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <label class="produksi-selector" for="activeProduksiSelect">
+            <span>Acuan Produksi</span>
+            <select id="activeProduksiSelect" aria-label="Pilih catatan produksi acuan"></select>
+          </label>
+          <button type="button" id="refreshBtn" class="btn btn-soft" title="Muat ulang data dari database">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span class="hide-sm">Segarkan</span>
+          </button>
+          <button type="button" id="topbarLogoutBtn" class="btn btn-soft" title="Keluar dari aplikasi">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span class="hide-sm">Logout</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Banner Error Database (muncul hanya jika koneksi MySQL gagal) -->
+      <div id="dbErrorBanner" class="alert alert-danger hidden" role="alert">
+        <div class="alert-content">
+          <strong>Koneksi Database MySQL Belum Aktif</strong>
+          <p id="dbErrorMessage"></p>
+          <div class="alert-hint">
+            Tips: Buka <strong>Laragon</strong> atau <strong>XAMPP</strong>, klik <strong>Start MySQL</strong>, atau jalankan file <code>jalankan_aplikasi.bat</code> di folder proyek, lalu klik <strong>Coba Lagi</strong>.
+          </div>
+        </div>
+        <button type="button" id="retryDbBtn" class="btn btn-primary btn-sm">Coba Lagi</button>
+      </div>
+
+      <main class="content">
+        <!-- ===================== HALAMAN: DASHBOARD ===================== -->
+        <section id="page-dashboard" class="page active">
+          <div class="welcome-card">
+            <div class="welcome-info">
+              <div class="pill-row">
+                <span class="pill pill-cream" id="dashLokasiPill">Pantai Hambawang Barat</span>
+                <span class="pill pill-outline" id="dashPemilikPill">Pemilik: Norhamidah</span>
+                <span class="badge badge-wawancara">Identitas: Wawancara</span>
+              </div>
+              <h2 id="dashHeadline">Halo! Berikut ringkasan HPP Sticky Milk hari ini.</h2>
+              <p id="dashSummaryText">
+                Seluruh angka biaya dan HPP dihitung otomatis dari data bahan baku, tenaga kerja, overhead pabrik, dan jumlah produksi.
+              </p>
+            </div>
+            <div class="welcome-actions">
+              <button type="button" class="btn btn-light" data-go="produksi">+ Catat Produksi</button>
+              <button type="button" class="btn btn-caramel" data-go="laporan">Lihat Laporan HPP</button>
+            </div>
+          </div>
+
+          <!-- 4 KPI Utama -->
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-icon kpi-brown">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+              </div>
+              <div class="kpi-body">
+                <span class="kpi-label">Total Biaya Produksi</span>
+                <strong class="kpi-value" id="kpiTotalBiaya">Rp0</strong>
+                <span class="kpi-meta" id="kpiTotalBiayaMeta">Bahan + Tenaga Kerja + Overhead</span>
+              </div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-icon kpi-caramel">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6l1 6H8l1-6z"/><path d="M6 9h12l-1.5 11a2 2 0 0 1-2 1.7H9.5a2 2 0 0 1-2-1.7L6 9z"/></svg>
+              </div>
+              <div class="kpi-body">
+                <span class="kpi-label">Jumlah Produksi</span>
+                <strong class="kpi-value" id="kpiProduksi">0 gelas</strong>
+                <span class="kpi-meta" id="kpiProduksiMeta">Sisa produksi: 0 gelas</span>
+              </div>
+            </article>
+
+            <article class="kpi-card kpi-highlight">
+              <div class="kpi-icon kpi-white">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/></svg>
+              </div>
+              <div class="kpi-body">
+                <span class="kpi-label">HPP per Gelas</span>
+                <strong class="kpi-value" id="kpiHppUnit">Rp0</strong>
+                <span class="kpi-meta" id="kpiHppMeta">Harga jual: Rp0 | Selisih: Rp0</span>
+              </div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-icon kpi-sage">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+              </div>
+              <div class="kpi-body">
+                <span class="kpi-label">Jumlah Penjualan</span>
+                <strong class="kpi-value" id="kpiPenjualan">0 gelas</strong>
+                <span class="kpi-meta" id="kpiPenjualanMeta">Estimasi omzet: Rp0</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Grafik & Ringkasan Komponen -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Komposisi Biaya Produksi</h3>
+                  <p>Proporsi bahan baku, tenaga kerja, dan overhead untuk produksi acuan.</p>
+                </div>
+                <button type="button" class="btn btn-soft btn-sm" data-go="total-biaya">Detail</button>
+              </div>
+              <div class="chart-split">
+                <div id="costDonutChart" class="donut-wrap"></div>
+                <div id="costBreakdownList" class="breakdown-list"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Produksi vs Penjualan</h3>
+                  <p>Perbandingan gelas yang diproduksi, terjual, dan sisa.</p>
+                </div>
+                <button type="button" class="btn btn-soft btn-sm" data-go="produksi">Kelola</button>
+              </div>
+              <div id="trendBarChart" class="bar-chart-wrap"></div>
+            </div>
+          </div>
+
+          <!-- Akses Cepat & Info Usaha -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Ringkasan Keuntungan & Titik Impas (BEP)</h3>
+                  <p>Berdasarkan harga jual yang dapat Anda ubah di menu HPP per Unit.</p>
+                </div>
+                <button type="button" class="btn btn-soft btn-sm" data-go="hpp-unit">Ubah Harga Jual</button>
+              </div>
+              <div class="stat-rows" id="dashProfitRows"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Langkah Cepat Pengelolaan HPP</h3>
+                  <p>Pilih menu di bawah untuk memperbarui data usaha Anda.</p>
+                </div>
+              </div>
+              <div class="quick-grid">
+                <button type="button" class="quick-btn" data-go="identitas">
+                  <span class="q-num">1</span>
+                  <div><strong>Identitas Usaha</strong><small>Profil Sticky Milk</small></div>
+                </button>
+                <button type="button" class="quick-btn" data-go="bahan">
+                  <span class="q-num">2</span>
+                  <div><strong>Bahan Baku</strong><small>Resep & harga/gelas</small></div>
+                </button>
+                <button type="button" class="quick-btn" data-go="tenaga-kerja">
+                  <span class="q-num">3</span>
+                  <div><strong>Tenaga Kerja</strong><small>Upah & jam kerja</small></div>
+                </button>
+                <button type="button" class="quick-btn" data-go="overhead">
+                  <span class="q-num">4</span>
+                  <div><strong>Overhead Pabrik</strong><small>Sewa, listrik, air</small></div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== HALAMAN 1: IDENTITAS USAHA ===================== -->
+        <section id="page-identitas" class="page">
+          <div class="grid-2 grid-profile">
+            <div class="card profile-showcase">
+              <div class="profile-banner">
+                <div class="profile-avatar">SM</div>
+                <div>
+                  <span class="badge badge-wawancara" id="profileSourceBadge">Hasil Wawancara</span>
+                  <h2 id="profileNamaUsaha">Sticky Milk</h2>
+                  <p id="profileLokasi">Pantai Hambawang Barat</p>
+                </div>
+              </div>
+              <div class="profile-details" id="profileDetailsList"></div>
+              <div class="info-note">
+                <strong>Catatan Verifikasi:</strong> Identitas usaha (nama usaha, nama pemilik, tanggal berdiri, lokasi, dan jumlah pekerja di booth) bersumber dari hasil wawancara. Hari operasional per bulan dan harga jual contoh adalah asumsi estimasi yang dapat Anda ubah di form sebelah.
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Edit Identitas Usaha & Asumsi Dasar</h3>
+                  <p>Perubahan langsung tersimpan ke database MySQL.</p>
+                </div>
+              </div>
+              <form id="identitasForm" class="form-grid" novalidate>
+                <div class="form-group">
+                  <label for="idNamaUsaha">Nama Usaha *</label>
+                  <input type="text" id="idNamaUsaha" required maxlength="100" placeholder="Contoh: Sticky Milk">
+                </div>
+                <div class="form-group">
+                  <label for="idNamaPemilik">Nama Pemilik *</label>
+                  <input type="text" id="idNamaPemilik" required maxlength="100" placeholder="Contoh: Norhamidah">
+                </div>
+                <div class="form-group">
+                  <label for="idTanggalBerdiri">Tanggal Berdiri *</label>
+                  <input type="date" id="idTanggalBerdiri" required>
+                </div>
+                <div class="form-group">
+                  <label for="idJumlahPekerja">Jumlah Pekerja di Booth (orang) *</label>
+                  <input type="number" id="idJumlahPekerja" min="1" step="1" required>
+                </div>
+                <div class="form-group full">
+                  <label for="idLokasiUsaha">Lokasi Usaha *</label>
+                  <input type="text" id="idLokasiUsaha" required maxlength="200" placeholder="Contoh: Pantai Hambawang Barat">
+                </div>
+                <div class="form-group">
+                  <label for="idHariOperasional">Hari Operasional / Bulan (Estimasi) *</label>
+                  <input type="number" id="idHariOperasional" min="1" max="31" step="1" required>
+                  <small class="help-text">Digunakan untuk membagi overhead bulanan menjadi harian (default 26 hari).</small>
+                </div>
+                <div class="form-group">
+                  <label for="idHargaJualDefault">Harga Jual Default / Gelas (Rp) *</label>
+                  <input type="number" id="idHargaJualDefault" min="1" step="100" required>
+                  <small class="help-text">Contoh awal Rp10.000 per gelas.</small>
+                </div>
+                <div class="form-group">
+                  <label for="idSumberData">Sumber Data Identitas</label>
+                  <select id="idSumberData">
+                    <option value="wawancara">Hasil Wawancara</option>
+                    <option value="estimasi">Estimasi</option>
+                  </select>
+                </div>
+                <div class="form-group full">
+                  <label for="idCatatan">Catatan</label>
+                  <textarea id="idCatatan" rows="3" placeholder="Catatan tambahan mengenai usaha..."></textarea>
+                </div>
+                <div class="form-actions full">
+                  <button type="submit" class="btn btn-primary">Simpan Identitas Usaha</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== HALAMAN 2: BAHAN BAKU ===================== -->
+        <section id="page-bahan" class="page">
+          <div class="notice-bar notice-amber">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+            <span>
+              <strong>Catatan Data Bahan Baku:</strong> Data awal untuk <em>Sticky Milk Cokelat</em> adalah <strong>estimasi</strong> (total Rp5.400/gelas). Anda dapat mengubah takaran, harga satuan, atau menambahkan bahan baku baru sesuai nota belanja asli. <em>Es batu dan kemasan sudah dimasukkan di sini agar tidak dihitung ganda pada Overhead.</em>
+            </span>
+          </div>
+
+          <div class="summary-strip">
+            <div class="mini-stat">
+              <span>Varian Ditampilkan</span>
+              <strong id="bahanVarianStat">Sticky Milk Cokelat</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Jumlah Item Bahan</span>
+              <strong id="bahanCountStat">0 item</strong>
+            </div>
+            <div class="mini-stat accent">
+              <span>Total Biaya Bahan / Gelas</span>
+              <strong id="bahanTotalUnitStat">Rp0</strong>
+            </div>
+            <div class="mini-stat">
+              <span id="bahanBatchLabel">Total untuk 150 Gelas</span>
+              <strong id="bahanTotalBatchStat">Rp0</strong>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Daftar Bahan Baku per Gelas</h3>
+                <p>Rumus otomatis: <code>(Jumlah Pemakaian ÷ Isi Satuan Beli) × Harga Satuan Beli</code></p>
+              </div>
+              <div class="header-actions">
+                <select id="bahanVarianFilter" class="compact-select" aria-label="Filter varian produk"></select>
+                <button type="button" id="addBahanBtn" class="btn btn-primary">+ Tambah Bahan Baku</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:46px;">No</th>
+                    <th>Nama Bahan</th>
+                    <th>Varian Produk</th>
+                    <th>Pemakaian / Gelas</th>
+                    <th>Harga Satuan Beli</th>
+                    <th class="text-right">Biaya / Gelas</th>
+                    <th>Sumber Data</th>
+                    <th class="text-center" style="width:140px;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="bahanTableBody"></tbody>
+                <tfoot>
+                  <tr class="table-total">
+                    <td colspan="5">Total Estimasi Biaya Bahan Baku per Gelas</td>
+                    <td class="text-right" id="bahanTableTotal">Rp0</td>
+                    <td colspan="2"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== HALAMAN 3: TENAGA KERJA ===================== -->
+        <section id="page-tenaga-kerja" class="page">
+          <div class="notice-bar notice-amber">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <span>
+              <strong>Catatan Data Tenaga Kerja:</strong> Jumlah pekerja di booth (<strong>2 orang</strong>) adalah data <strong>Hasil Wawancara</strong>. Nominal upah per jam (Rp5.000) dan jam kerja (8 jam/hari) adalah data <strong>Estimasi</strong> yang dapat Anda sesuaikan.
+            </span>
+          </div>
+
+          <div class="summary-strip">
+            <div class="mini-stat">
+              <span>Jumlah Pekerja Aktif</span>
+              <strong id="tkPekerjaStat">0 orang</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Sistem Pembayaran Utama</span>
+              <strong id="tkSistemStat">Harian</strong>
+            </div>
+            <div class="mini-stat accent">
+              <span>Total Biaya Tenaga Kerja / Hari</span>
+              <strong id="tkTotalHarianStat">Rp0</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Estimasi per Bulan</span>
+              <strong id="tkTotalBulananStat">Rp0</strong>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Data Biaya Tenaga Kerja Langsung</h3>
+                <p>Rumus otomatis: <code>Jumlah Pekerja × Upah per Jam × Jam Kerja per Hari</code></p>
+              </div>
+              <button type="button" id="addTkBtn" class="btn btn-primary">+ Tambah Tenaga Kerja</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:46px;">No</th>
+                    <th>Posisi / Kelompok</th>
+                    <th class="text-center">Pekerja</th>
+                    <th class="text-right">Upah / Jam</th>
+                    <th class="text-center">Jam / Hari</th>
+                    <th>Sistem Bayar</th>
+                    <th class="text-right">Total / Hari</th>
+                    <th>Status</th>
+                    <th>Sumber</th>
+                    <th class="text-center" style="width:140px;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tkTableBody"></tbody>
+                <tfoot>
+                  <tr class="table-total">
+                    <td colspan="6">Total Biaya Tenaga Kerja Langsung Aktif per Hari</td>
+                    <td class="text-right" id="tkTableTotal">Rp0</td>
+                    <td colspan="3"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== HALAMAN 4: OVERHEAD PABRIK ===================== -->
+        <section id="page-overhead" class="page">
+          <div class="notice-bar notice-info">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>
+              <strong>Pencegahan Hitung Ganda:</strong> Biaya <strong>es batu</strong> serta <strong>kemasan (gelas dan sedotan)</strong> <u>tidak</u> dimasukkan ke overhead karena sudah dihitung dalam Biaya Bahan Baku. Seluruh nilai overhead awal adalah data <strong>Estimasi</strong>.
+            </span>
+          </div>
+
+          <div class="summary-strip">
+            <div class="mini-stat">
+              <span>Total Overhead / Bulan</span>
+              <strong id="ohBulananStat">Rp0</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Hari Operasional / Bulan</span>
+              <strong id="ohHariStat">26 hari</strong>
+            </div>
+            <div class="mini-stat accent">
+              <span>Biaya Overhead / Hari</span>
+              <strong id="ohHarianStat">Rp0</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Jumlah Jenis Biaya</span>
+              <strong id="ohCountStat">0 item</strong>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Pengaturan Hari Operasional Bulanan</h3>
+                <p>Rumus otomatis: <code>Total Overhead per Bulan ÷ Hari Operasional</code> (dibulatkan ke Rupiah terdekat).</p>
+              </div>
+              <form id="hariOperasionalForm" class="inline-form" novalidate>
+                <label for="inputHariOperasional">Hari / Bulan:</label>
+                <input type="number" id="inputHariOperasional" min="1" max="31" step="1" required>
+                <button type="submit" class="btn btn-soft">Simpan</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Daftar Biaya Overhead Pabrik (Bulanan)</h3>
+                <p>Tambahkan, ubah, atau hapus biaya pendukung produksi seperti sewa, listrik, air, dan penyusutan.</p>
+              </div>
+              <button type="button" id="addOhBtn" class="btn btn-primary">+ Tambah Overhead</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:46px;">No</th>
+                    <th>Jenis Biaya Overhead</th>
+                    <th class="text-right">Biaya / Bulan</th>
+                    <th class="text-right">Alokasi / Hari</th>
+                    <th>Sumber Data</th>
+                    <th>Catatan</th>
+                    <th class="text-center" style="width:140px;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="ohTableBody"></tbody>
+                <tfoot>
+                  <tr class="table-total">
+                    <td colspan="2">Total Biaya Overhead Pabrik</td>
+                    <td class="text-right" id="ohTableTotalBulan">Rp0</td>
+                    <td class="text-right" id="ohTableTotalHari">Rp0</td>
+                    <td colspan="3"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== HALAMAN 5: JUMLAH PRODUKSI ===================== -->
+        <section id="page-produksi" class="page">
+          <div class="notice-bar notice-amber">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <span>
+              <strong>Catatan Produksi:</strong> Varian terlaris <strong>Sticky Milk Cokelat</strong> berasal dari wawancara. Jumlah produksi dapat berubah tergantung kondisi cuaca. Sisa produksi dihitung otomatis: <code>Jumlah Produksi - Jumlah Penjualan</code>.
+            </span>
+          </div>
+
+          <div class="summary-strip">
+            <div class="mini-stat">
+              <span>Total Catatan Produksi</span>
+              <strong id="prodCountStat">0 catatan</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Akumulasi Produksi</span>
+              <strong id="prodSumProduksiStat">0 gelas</strong>
+            </div>
+            <div class="mini-stat accent">
+              <span>Akumulasi Penjualan</span>
+              <strong id="prodSumPenjualanStat">0 gelas</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Akumulasi Sisa</span>
+              <strong id="prodSumSisaStat">0 gelas</strong>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Catatan Jumlah Produksi & Penjualan</h3>
+                <p>Klik <strong>Jadikan Acuan</strong> untuk menghitung HPP berdasarkan tanggal dan varian tersebut.</p>
+              </div>
+              <button type="button" id="addProduksiBtn" class="btn btn-primary">+ Tambah Produksi</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Varian Minuman</th>
+                    <th>Cuaca</th>
+                    <th class="text-right">Produksi</th>
+                    <th class="text-right">Penjualan</th>
+                    <th class="text-right">Sisa</th>
+                    <th class="text-right">Harga Jual</th>
+                    <th>Sumber</th>
+                    <th class="text-center" style="width:220px;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="produksiTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== HALAMAN 6: TOTAL BIAYA PRODUKSI ===================== -->
+        <section id="page-total-biaya" class="page">
+          <div class="formula-banner">
+            <div class="formula-label">Rumus Total Biaya Produksi</div>
+            <div class="formula-text">
+              Total Biaya Produksi = Biaya Bahan Baku + Biaya Tenaga Kerja Langsung + Biaya Overhead Pabrik
+            </div>
+          </div>
+
+          <div class="calc-cards-3" id="totalBiayaCards"></div>
+
+          <div class="card total-hero-card">
+            <div class="total-hero-left">
+              <span class="total-hero-label">TOTAL BIAYA PRODUKSI (<span id="tbVarianLabel">Sticky Milk Cokelat</span> — <span id="tbQtyLabel">150 gelas</span>)</span>
+              <div class="total-hero-value" id="tbGrandTotal">Rp0</div>
+              <div class="total-hero-equation" id="tbEquation">Rp0 + Rp0 + Rp0 = Rp0</div>
+            </div>
+            <div class="total-hero-actions">
+              <button type="button" class="btn btn-light" data-go="hpp-unit">Lanjut ke HPP per Unit →</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Rincian Perhitungan Bahan Baku (Batch)</h3>
+                  <p>Otomatis berubah saat data bahan baku atau jumlah produksi diperbarui.</p>
+                </div>
+                <button type="button" class="btn btn-soft btn-sm" data-go="bahan">Edit Bahan</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Nama Bahan</th>
+                      <th class="text-right">Biaya / Gelas</th>
+                      <th class="text-right">Qty Produksi</th>
+                      <th class="text-right">Total Biaya</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbBahanBody"></tbody>
+                  <tfoot>
+                    <tr class="table-total">
+                      <td>Total Biaya Bahan Baku</td>
+                      <td class="text-right" id="tbBahanPerUnit">Rp0</td>
+                      <td class="text-right" id="tbBahanQty">0</td>
+                      <td class="text-right" id="tbBahanTotal">Rp0</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Ringkasan Tenaga Kerja & Overhead</h3>
+                  <p>Gabungan biaya tetap harian untuk menghitung total biaya produksi.</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Komponen Biaya</th>
+                      <th class="text-right">Keterangan</th>
+                      <th class="text-right">Jumlah / Hari</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbFixedBody"></tbody>
+                  <tfoot>
+                    <tr class="table-total">
+                      <td colspan="2">Total Tenaga Kerja + Overhead</td>
+                      <td class="text-right" id="tbFixedTotal">Rp0</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== HALAMAN 7: HPP PER UNIT ===================== -->
+        <section id="page-hpp-unit" class="page">
+          <div class="formula-banner">
+            <div class="formula-label">Rumus HPP per Unit (per Gelas)</div>
+            <div class="formula-text">
+              HPP per Unit = Total Biaya Produksi ÷ Jumlah Produksi
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card hpp-main-card">
+              <span class="badge badge-estimasi" id="hppSourceBadge">Kalkulasi Otomatis</span>
+              <h3>Harga Pokok Produksi (HPP) per Gelas</h3>
+              <p id="hppContextText" class="muted">Produk: Sticky Milk Cokelat | Produksi: 150 gelas</p>
+              <div class="hpp-big-number" id="hppPerUnitBig">Rp0</div>
+              <div class="hpp-formula-detail" id="hppEquationBox">Rp0 ÷ 0 gelas = Rp0 / gelas</div>
+
+              <div class="divider"></div>
+
+              <form id="hargaJualForm" class="harga-jual-form" novalidate>
+                <label for="inputHargaJual">Ubah Harga Jual per Gelas (Rp)</label>
+                <div class="input-action-row">
+                  <input type="number" id="inputHargaJual" min="1" step="100" required placeholder="Contoh: 10000">
+                  <button type="submit" class="btn btn-primary">Simpan Harga Jual</button>
+                </div>
+                <small class="help-text">Contoh awal Rp10.000 per gelas. Mengubah harga jual akan langsung memperbarui selisih, margin, dan laporan.</small>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Perbandingan Harga Jual vs HPP</h3>
+                  <p>Selisih kotor per gelas dan estimasi laba dari penjualan.</p>
+                </div>
+              </div>
+              <div class="compare-bars" id="hppCompareBars"></div>
+              <div class="stat-rows" id="hppAnalysisRows"></div>
+            </div>
+          </div>
+
+          <!-- Simulasi cepat harga jual / volume produksi -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Simulasi Harga Jual & Target Produksi</h3>
+                <p>Coba geser jumlah produksi atau harga jual tanpa mengubah data asli di database.</p>
+              </div>
+            </div>
+            <div class="sim-grid">
+              <div class="form-group">
+                <label for="simProduksiRange">Simulasi Jumlah Produksi: <strong id="simProduksiVal">150 gelas</strong></label>
+                <input type="range" id="simProduksiRange" min="20" max="400" step="10" value="150">
+              </div>
+              <div class="form-group">
+                <label for="simHargaRange">Simulasi Harga Jual: <strong id="simHargaVal">Rp10.000</strong></label>
+                <input type="range" id="simHargaRange" min="5000" max="25000" step="500" value="10000">
+              </div>
+              <div class="sim-results" id="simResultsBox"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== HALAMAN 8: LAPORAN HPP ===================== -->
+        <section id="page-laporan" class="page">
+          <div class="card no-print">
+            <div class="card-header">
+              <div>
+                <h3>Pengaturan & Aksi Laporan HPP</h3>
+                <p>Cetak langsung, unduh file PDF asli, atau simpan ke riwayat database.</p>
+              </div>
+              <div class="header-actions flex-wrap">
+                <input type="text" id="laporanPeriodeInput" class="compact-input" placeholder="Periode (otomatis jika kosong)">
+                <button type="button" id="saveLaporanBtn" class="btn btn-soft">Simpan Riwayat</button>
+                <button type="button" id="printLaporanBtn" class="btn btn-secondary">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                  Cetak Laporan
+                </button>
+                <button type="button" id="downloadPdfBtn" class="btn btn-primary">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+                  Unduh PDF
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- DOKUMEN LAPORAN (Area yang dicetak dengan @media print) -->
+          <article id="printableReport" class="report-paper"></article>
+
+          <!-- RIWAYAT LAPORAN TERSIMPAN -->
+          <div class="card no-print">
+            <div class="card-header">
+              <div>
+                <h3>Riwayat Laporan HPP Tersimpan</h3>
+                <p>Snapshot perhitungan sebelumnya yang tersimpan di tabel <code>laporan_hpp</code>.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Kode Laporan</th>
+                    <th>Periode</th>
+                    <th>Varian</th>
+                    <th class="text-right">Produksi</th>
+                    <th class="text-right">Total Biaya</th>
+                    <th class="text-right">HPP / Gelas</th>
+                    <th class="text-right">Selisih</th>
+                    <th class="text-center" style="width:170px;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="riwayatLaporanBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== HALAMAN 9: MANAJEMEN AKUN (ADMIN ONLY) ===================== -->
+        <section id="page-akun" class="page">
+          <div class="notice-bar notice-info">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>
+              <strong>Khusus Admin:</strong> Halaman ini digunakan untuk menambah, mengubah, mengganti password, serta menghapus akun pengguna aplikasi. Password disimpan terenkripsi dengan aman di database MySQL.
+            </span>
+          </div>
+
+          <div class="summary-strip summary-strip-3">
+            <div class="mini-stat">
+              <span>Total Akun Terdaftar</span>
+              <strong id="akunTotalStat">0 akun</strong>
+            </div>
+            <div class="mini-stat accent">
+              <span>Admin Aktif</span>
+              <strong id="akunAdminStat">0 akun</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Pengguna Aktif</span>
+              <strong id="akunUserStat">0 akun</strong>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Daftar Akun Pengguna</h3>
+                <p>Kelola akses masuk untuk Admin maupun Pengguna operasional HPP.</p>
+              </div>
+              <button type="button" id="addAkunBtn" class="btn btn-primary">+ Tambah Akun Baru</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:46px;">No</th>
+                    <th>Nama Pengguna</th>
+                    <th>Username</th>
+                    <th>Hak Akses</th>
+                    <th>Status</th>
+                    <th>Login Terakhir</th>
+                    <th class="text-center" style="width:240px;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="akunTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL FORM CRUD -->
+  <div id="crudModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalTitle">Form Data</h3>
+        <button type="button" class="icon-btn" data-close-modal aria-label="Tutup form">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="modalForm" novalidate>
+        <div id="modalBody" class="modal-body"></div>
+        <div id="modalPreview" class="modal-preview hidden"></div>
+        <div id="modalError" class="form-error hidden"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" data-close-modal>Batal</button>
+          <button type="submit" id="modalSubmitBtn" class="btn btn-primary">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI HAPUS -->
+  <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-backdrop" data-close-confirm></div>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 id="confirmTitle">Konfirmasi Hapus</h3>
+        <button type="button" class="icon-btn" data-close-confirm aria-label="Tutup">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage">Apakah Anda yakin ingin menghapus data ini?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-soft" data-close-confirm>Batal</button>
+        <button type="button" id="confirmDeleteBtn" class="btn btn-danger">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="assets/js/app.js?v=3"></script>
+</body>
+</html>
