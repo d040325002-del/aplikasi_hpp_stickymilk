@@ -8,7 +8,7 @@
   <meta http-equiv="Expires" content="0">
   <title>Sticky Milk — Aplikasi Perhitungan HPP</title>
   <meta name="description" content="Aplikasi web perhitungan Harga Pokok Produksi (HPP) untuk usaha minuman Sticky Milk.">
-  <link rel="stylesheet" href="assets/css/style.css?v=3">
+  <link rel="stylesheet" href="assets/css/style.css?v=7">
 </head>
 <body>
   <!-- Splash pengecekan sesi singkat -->
@@ -198,10 +198,14 @@
           <span>8. Laporan HPP</span>
         </button>
 
-        <div class="nav-group-label" data-admin-only>Administrasi</div>
+        <div class="nav-group-label">Administrasi &amp; Data</div>
         <button type="button" class="nav-item" data-page="akun" data-admin-only>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/></svg>
           <span>9. Manajemen Akun</span>
+        </button>
+        <button type="button" class="nav-item" data-page="backup">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          <span>10. Backup &amp; Reset</span>
         </button>
       </nav>
 
@@ -215,17 +219,6 @@
           <button type="button" id="sidebarLogoutBtn" class="icon-btn logout-icon-btn" title="Keluar (Logout)" aria-label="Logout">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           </button>
-        </div>
-        <div class="source-legend">
-          <div class="legend-title">Keterangan Sumber Data</div>
-          <div class="legend-row">
-            <span class="badge badge-wawancara">Wawancara</span>
-            <span>Data asli pemilik</span>
-          </div>
-          <div class="legend-row">
-            <span class="badge badge-estimasi">Estimasi</span>
-            <span>Dapat diubah</span>
-          </div>
         </div>
         <div class="db-status" id="dbStatusBadge">
           <span class="status-dot"></span>
@@ -248,6 +241,14 @@
           </div>
         </div>
         <div class="topbar-right">
+          <label class="produksi-selector" for="activePeriodeSelect">
+            <span>Periode</span>
+            <select id="activePeriodeSelect" aria-label="Pilih periode perhitungan HPP">
+              <option value="harian">Harian (1 hari)</option>
+              <option value="mingguan">Mingguan (6 hari)</option>
+              <option value="bulanan">Bulanan (26 hari)</option>
+            </select>
+          </label>
           <label class="produksi-selector" for="activeProduksiSelect">
             <span>Acuan Produksi</span>
             <select id="activeProduksiSelect" aria-label="Pilih catatan produksi acuan"></select>
@@ -294,6 +295,30 @@
               <button type="button" class="btn btn-light" data-go="produksi">+ Catat Produksi</button>
               <button type="button" class="btn btn-caramel" data-go="laporan">Lihat Laporan HPP</button>
             </div>
+          </div>
+
+          <!-- Ringkasan Jumlah Data -->
+          <div class="count-strip">
+            <button type="button" class="count-card" data-go="bahan">
+              <span class="count-label">Data Bahan Baku</span>
+              <strong id="dashCountBahan">0 item</strong>
+              <small>Resep &amp; harga bahan</small>
+            </button>
+            <button type="button" class="count-card" data-go="tenaga-kerja">
+              <span class="count-label">Data Tenaga Kerja</span>
+              <strong id="dashCountTk">0 baris</strong>
+              <small id="dashCountTkSub">0 pekerja aktif</small>
+            </button>
+            <button type="button" class="count-card" data-go="overhead">
+              <span class="count-label">Data Biaya Overhead</span>
+              <strong id="dashCountOh">0 jenis</strong>
+              <small>Biaya bulanan</small>
+            </button>
+            <button type="button" class="count-card" data-go="produksi">
+              <span class="count-label">Data Produksi</span>
+              <strong id="dashCountProd">0 catatan</strong>
+              <small id="dashCountVarianSub">0 varian produk</small>
+            </button>
           </div>
 
           <!-- 4 KPI Utama -->
@@ -843,9 +868,9 @@
         <!-- ===================== HALAMAN 7: HPP PER UNIT ===================== -->
         <section id="page-hpp-unit" class="page">
           <div class="formula-banner">
-            <div class="formula-label">Rumus HPP per Unit (per Gelas)</div>
+            <div class="formula-label">Rumus HPP per Gelas (Wajib Dihitung per Komponen Terlebih Dahulu)</div>
             <div class="formula-text">
-              HPP per Unit = Total Biaya Produksi ÷ Jumlah Produksi
+              HPP per Gelas = (Total BBB ÷ Produksi) + (Total BTKL ÷ Produksi) + (Total BOP ÷ Produksi)
             </div>
           </div>
 
@@ -855,7 +880,8 @@
               <h3>Harga Pokok Produksi (HPP) per Gelas</h3>
               <p id="hppContextText" class="muted">Produk: Sticky Milk Cokelat | Produksi: 150 gelas</p>
               <div class="hpp-big-number" id="hppPerUnitBig">Rp0</div>
-              <div class="hpp-formula-detail" id="hppEquationBox">Rp0 ÷ 0 gelas = Rp0 / gelas</div>
+              <div class="hpp-component-chips" id="hppUnitChips"></div>
+              <div class="hpp-formula-detail" id="hppEquationBox">Rp0 + Rp0 + Rp0 = Rp0 / gelas</div>
 
               <div class="divider"></div>
 
@@ -879,6 +905,51 @@
               <div class="compare-bars" id="hppCompareBars"></div>
               <div class="stat-rows" id="hppAnalysisRows"></div>
             </div>
+          </div>
+
+          <!-- KARTU HPP PER PRODUK / VARIAN (DENGAN RINCIAN ACCORDION) -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Kartu HPP per Produk / Varian (<span id="variantPeriodeLabel">Harian</span>)</h3>
+                <p>Klik <strong>Lihat Rincian Biaya</strong> pada setiap kartu untuk membuka/menutup BBB, BTKL, dan BOP. Varian tanpa resep khusus ditandai secara transparan.</p>
+              </div>
+              <button type="button" id="addProdukBtn" class="btn btn-primary">+ Tambah Produk / Varian</button>
+            </div>
+            <div class="variant-grid" id="produkCardsGrid"></div>
+          </div>
+
+          <!-- UJI BANDING: HASIL APLIKASI VS PERHITUNGAN MANUAL -->
+          <div class="card" id="ujiBandingSection">
+            <div class="card-header">
+              <div>
+                <h3>Uji Banding: Hasil Aplikasi vs Perhitungan Manual</h3>
+                <p id="ujiBandingSubtitle">Perbandingan dihitung langsung dari data mentah yang benar-benar digunakan (bukan data palsu).</p>
+              </div>
+              <span class="badge badge-wawancara" id="ujiBandingOverallBadge">Memverifikasi...</span>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Komponen Biaya</th>
+                    <th class="text-right">Hasil Perhitungan Manual</th>
+                    <th class="text-right">Hasil Perhitungan Aplikasi</th>
+                    <th class="text-right">Selisih</th>
+                    <th class="text-center">Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody id="ujiBandingTableBody"></tbody>
+              </table>
+            </div>
+
+            <div id="ujiBandingVerdict" class="verdict-banner"></div>
+
+            <details class="step-details">
+              <summary>Lihat langkah perhitungan manual dari data asli</summary>
+              <div id="ujiBandingSteps" class="step-details-body"></div>
+            </details>
           </div>
 
           <!-- Simulasi cepat harga jual / volume produksi -->
@@ -1008,6 +1079,78 @@
             </div>
           </div>
         </section>
+        <!-- ===================== HALAMAN 10: BACKUP, RESTORE & RESET ===================== -->
+        <section id="page-backup" class="page">
+          <div class="notice-bar notice-info">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>
+              <strong>Keamanan Data:</strong> Backup database tidak akan menghapus data asli. Fitur <strong>Restore</strong> dan <strong>Reset Data</strong> hanya dapat dilakukan oleh <strong>Admin</strong>. Akun login pengguna tetap aman saat restore maupun reset.
+            </span>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Ringkasan Isi Database Saat Ini</h3>
+                <p>Jumlah baris data aktual di database <code>stickymilk_hpp</code>.</p>
+              </div>
+            </div>
+            <div class="backup-counts-grid" id="backupCountsGrid"></div>
+          </div>
+
+          <div class="grid-2">
+            <!-- Backup Card -->
+            <div class="card backup-card">
+              <div class="backup-icon bkp-sage">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </div>
+              <h3>Backup Database</h3>
+              <p class="muted">Unduh seluruh data usaha, produk/varian, bahan baku, tenaga kerja, overhead, produksi, dan riwayat laporan dalam satu file <code>.json</code> tanpa menghilangkan data asli.</p>
+              <button type="button" id="downloadBackupBtn" class="btn btn-primary">
+                Unduh File Backup (.json)
+              </button>
+            </div>
+
+            <!-- Restore Card (Admin Only) -->
+            <div class="card backup-card" id="restoreCardPanel">
+              <div class="backup-icon bkp-brown">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="backup-title-row">
+                <h3>Restore Database</h3>
+                <span class="badge badge-admin">Khusus Admin</span>
+              </div>
+              <p class="muted">Pulihkan data dari file <code>.json</code> hasil backup aplikasi Sticky Milk. Data saat ini akan diganti dengan isi file backup.</p>
+              <form id="restoreForm" class="restore-form" novalidate data-admin-only>
+                <input type="file" id="restoreFileInput" accept=".json,application/json" required>
+                <button type="submit" class="btn btn-secondary">Restore dari File Backup</button>
+              </form>
+              <p class="admin-lock-note hidden" id="restoreLockNote">Login sebagai <strong>Admin</strong> untuk menggunakan fitur Restore.</p>
+            </div>
+          </div>
+
+          <!-- Reset Card (Admin Only) -->
+          <div class="card danger-zone-card" id="resetCardPanel">
+            <div class="card-header">
+              <div>
+                <div class="backup-title-row">
+                  <h3>Reset Data Aplikasi</h3>
+                  <span class="badge badge-admin">Khusus Admin</span>
+                </div>
+                <p>Pilih jenis reset di bawah ini. Sistem akan meminta konfirmasi dengan mengetik kata <code>RESET</code> sebelum dijalankan.</p>
+              </div>
+            </div>
+            <div class="reset-actions" data-admin-only>
+              <button type="button" id="resetSeedBtn" class="btn btn-caramel">
+                Kembalikan ke Data Awal Sticky Milk
+              </button>
+              <button type="button" id="resetEmptyBtn" class="btn btn-danger">
+                Kosongkan Seluruh Data Operasional
+              </button>
+            </div>
+            <p class="admin-lock-note hidden" id="resetLockNote">Login sebagai <strong>Admin</strong> untuk menggunakan fitur Reset Data.</p>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -1057,6 +1200,6 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <script src="assets/js/app.js?v=3"></script>
+  <script src="assets/js/app.js?v=6"></script>
 </body>
 </html>

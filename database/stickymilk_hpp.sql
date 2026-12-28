@@ -138,6 +138,22 @@ CREATE TABLE IF NOT EXISTS `users` (
   UNIQUE KEY `uniq_users_username` (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 8. Tabel Master Produk / Varian Minuman
+CREATE TABLE IF NOT EXISTS `produk_varian` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `nama_produk` VARCHAR(100) NOT NULL,
+  `deskripsi` VARCHAR(255) NULL,
+  `target_produksi_harian` INT NOT NULL DEFAULT 60,
+  `harga_jual` DECIMAL(12,2) NOT NULL DEFAULT 10000.00,
+  `resep_acuan` VARCHAR(100) NULL,
+  `sumber_data` ENUM('wawancara','estimasi') NOT NULL DEFAULT 'estimasi',
+  `status_aktif` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_produk_nama` (`nama_produk`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- =====================================================================
 -- DATA AWAL (SEED) STICKY MILK
 -- Catatan: Membedakan data hasil wawancara & data estimasi
@@ -180,3 +196,11 @@ INSERT INTO `users`
   (`nama_lengkap`, `username`, `password_hash`, `role`, `status_aktif`)
 VALUES
   ('Administrator Sticky Milk', 'admin', '$2y$10$/jfCEmWua.J.GoArSxGkEuPgA/b60ACeeYxjb73KQS7QnKrPMuLaq', 'admin', 1);
+
+-- Data Awal Produk / Varian Sticky Milk
+INSERT INTO `produk_varian`
+  (`nama_produk`, `deskripsi`, `target_produksi_harian`, `harga_jual`, `resep_acuan`, `sumber_data`, `status_aktif`)
+VALUES
+  ('Sticky Milk Cokelat', 'Varian paling banyak terjual (hasil wawancara). Resep bahan baku awal sudah tersedia.', 150, 10000.00, NULL, 'wawancara', 1),
+  ('Sticky Milk Taro', 'Contoh varian tambahan. Resep khusus belum tersedia — sementara mengacu pada komposisi Sticky Milk Cokelat.', 60, 10000.00, 'Sticky Milk Cokelat', 'estimasi', 1),
+  ('Sticky Milk Matcha', 'Contoh varian tambahan. Resep khusus belum tersedia — sementara mengacu pada komposisi Sticky Milk Cokelat.', 60, 10000.00, 'Sticky Milk Cokelat', 'estimasi', 1);

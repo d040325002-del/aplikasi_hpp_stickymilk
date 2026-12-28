@@ -9,8 +9,9 @@ $pdo = get_db();
 $produksiId = isset($_GET['produksi_id']) && is_numeric($_GET['produksi_id'])
     ? (int)$_GET['produksi_id']
     : null;
+$periode = isset($_GET['periode']) ? normalize_periode($_GET['periode']) : 'harian';
 
-$summary = build_hpp_summary($pdo, $produksiId);
+$summary = build_hpp_summary($pdo, $produksiId, $periode);
 
 // Statistik agregat produksi semua catatan
 $agg = $pdo->query("
@@ -35,13 +36,18 @@ send_json(array(
     'success' => true,
     'data' => array(
         'identitas' => $summary['identitas'],
+        'periode' => $summary['periode'],
         'produksi_terpilih' => $summary['produksi_terpilih'],
         'produksi_list' => $summary['produksi_list'],
         'bahan_baku' => $summary['bahan_baku'],
         'bahan_baku_fallback' => $summary['bahan_baku_fallback'],
         'tenaga_kerja' => $summary['tenaga_kerja'],
         'overhead' => $summary['overhead'],
+        'produk_master' => $summary['produk_master'],
+        'produk_cards' => $summary['produk_cards'],
         'varian_list' => $summary['varian_list'],
+        'uji_banding' => $summary['uji_banding'],
+        'jumlah_data' => $summary['jumlah_data'],
         'perhitungan' => $summary['perhitungan'],
         'agregat' => array(
             'total_catatan' => (int)$agg['total_catatan'],

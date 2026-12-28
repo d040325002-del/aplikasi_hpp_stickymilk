@@ -46,6 +46,10 @@
     akun: {
       title: '9. Manajemen Akun',
       subtitle: 'Kelola akun pengguna, hak akses, dan password (khusus Admin).'
+    },
+    backup: {
+      title: '10. Backup, Restore & Reset Data',
+      subtitle: 'Amankan database, pulihkan dari file backup, atau reset data aplikasi.'
     }
   };
 
@@ -53,6 +57,9 @@
     currentUser: null,
     usersList: [],
     activePage: 'dashboard',
+    activePeriode: ['harian', 'mingguan', 'bulanan'].includes(localStorage.getItem('sm_active_periode'))
+      ? localStorage.getItem('sm_active_periode')
+      : 'harian',
     activeProduksiId: Number(localStorage.getItem('sm_active_produksi_id')) || null,
     bahanVarianFilter: 'Sticky Milk Cokelat',
     summary: null,
@@ -62,6 +69,8 @@
     overheadHari: 26,
     produksiList: [],
     riwayatLaporan: [],
+    backupCounts: null,
+    openAccordions: {},
     viewingSnapshot: null,
     pendingDelete: null,
     modalSubmitHandler: null
@@ -234,6 +243,8 @@
     document.querySelectorAll('[data-admin-only]').forEach((el) => {
       el.classList.toggle('hidden', !isAdmin);
     });
+    if ($('restoreLockNote')) $('restoreLockNote').classList.toggle('hidden', isAdmin);
+    if ($('resetLockNote')) $('resetLockNote').classList.toggle('hidden', isAdmin);
 
     if (user) {
       $('sidebarUserName').textContent = user.nama_lengkap || user.username;
@@ -288,14 +299,17 @@
   // ======================== DATA LOADING ========================
   async function loadAllData() {
     try {
-      const q = state.activeProduksiId ? `?produksi_id=${state.activeProduksiId}` : '';
-      const [dashRes, bahanRes, tkRes, ohRes, prodRes, lapRes] = await Promise.all([
-        apiRequest(`api/dashboard.php${q}`),
+      const params = new URLSearchParams();
+      params.set('periode', state.activePeriode || 'harian');
+      if (state.activeProduksiId) params.set('produksi_id', String(state.activeProduksiId));
+      const [dashRes, bahanRes, tkRes, ohRes, prodRes, lapRes, bkpRes] = await Promise.all([
+        apiRequest(`api/dashboard.php?${params.toString()}`),
         apiRequest('api/bahan_baku.php'),
         apiRequest('api/tenaga_kerja.php'),
         apiRequest('api/overhead.php'),
         apiRequest('api/produksi.php'),
-        apiRequest('api/laporan.php')
+        apiRequest('api/laporan.php'),
+        apiRequest('api/backup.php?action=info')
       ]);
 
       state.summary = dashRes.data;
@@ -305,6 +319,7 @@
       state.overheadHari = Number(ohRes.hari_operasional_bulan || 26);
       state.produksiList = prodRes.data || [];
       state.riwayatLaporan = lapRes.data || [];
+      state.backupCounts = bkpRes.counts || null;
 
       if (state.summary.produksi_terpilih) {
         state.activeProduksiId = state.summary.produksi_terpilih.id;
@@ -332,6 +347,7 @@
       renderTotalBiaya();
       renderHppUnit();
       renderLaporan();
+      renderBackup();
 
       if (state.currentUser && state.currentUser.role === 'admin') {
         const usersRes = await apiRequest('api/users.php');
@@ -389,6 +405,16 @@
     const brandName = state.summary && state.summary.identitas ? state.summary.identitas.nama_usaha : 'Sticky Milk';
     $('sidebarBrandName').textContent = brandName;
 
+    const pSel = $('activePeriodeSelect');
+    if (pSel) {
+      const hariBulan = state.summary && state.summary.identitas ? Number(state.summary.identitas.hari_operasional_bulan || 26) : 26;
+      const hariMinggu = Math.min(6, hariBulan);
+      pSel.options[0].textContent = 'Harian (1 hari)';
+      pSel.options[1].textContent = `Mingguan (${hariMinggu} hari)`;
+      pSel.options[2].textContent = `Bulanan (${hariBulan} hari)`;
+      pSel.value = state.activePeriode;
+    }
+
     if (state.produksiList.length === 0) {
       sel.innerHTML = '<option value="">Belum ada produksi</option>';
       return;
@@ -405,13 +431,22 @@
     if (!state.summary) return;
     const id = state.summary.identitas;
     const p = state.summary.perhitungan;
+    const jml = state.summary.jumlah_data || {};
 
-    $('dashLokasiPill').textContent = id.lokasi_usaha;
-    $('dashPemilikPill').textContent = `Pemilik: ${id.nama_pemilik}`;
-    $('dashHeadline').textContent = `Ringkasan HPP ${id.nama_usaha} — ${p.produk_varian}`;
+    $('dashLokasiPill').textContent = id.lokasi_usaha || 'Lokasi belum diisi';
+    $('dashPemilikPill').textContent = `Pemilik: ${id.nama_pemilik || '-'}`;
+    $('dashHeadline').textContent = `Ringkasan HPP ${id.nama_usaha || 'Sticky Milk'} — ${p.produk_varian} (${p.periode_label})`;
     $('dashSummaryText').textContent =
-      `Berdasarkan produksi ${formatNumber(p.jumlah_produksi, 0)} gelas pada ${formatTanggalId(p.tanggal)} (cuaca: ${p.kondisi_cuaca}), ` +
-      `total biaya produksi adalah ${formatRupiah(p.total_biaya_produksi)} dengan HPP ${formatRupiah(p.hpp_per_unit, 2)} per gelas.`;
+      `Periode ${p.periode_label} (${p.periode_deskripsi}): produksi ${formatNumber(p.jumlah_produksi, 0)} cup, ` +
+      `total biaya ${formatRupiah(p.total_biaya_produksi)}, HPP ${formatRupiah(p.hpp_per_unit, 2)} per cup.`;
+
+    // Ringkasan jumlah data
+    $('dashCountBahan').textContent = `${formatNumber(jml.bahan_baku || 0, 0)} item`;
+    $('dashCountTk').textContent = `${formatNumber(jml.tenaga_kerja || 0, 0)} baris`;
+    $('dashCountTkSub').textContent = `${formatNumber(p.jumlah_pekerja_aktif || 0, 0)} pekerja aktif`;
+    $('dashCountOh').textContent = `${formatNumber(jml.overhead || 0, 0)} jenis`;
+    $('dashCountProd').textContent = `${formatNumber(jml.produksi || 0, 0)} catatan`;
+    $('dashCountVarianSub').textContent = `${formatNumber(jml.produk_varian || 0, 0)} varian produk`;
 
     $('kpiTotalBiaya').textContent = formatRupiah(p.total_biaya_produksi);
     $('kpiTotalBiayaMeta').textContent = `Bahan ${formatRupiah(p.total_biaya_bahan_baku)} + TK ${formatRupiah(p.total_biaya_tenaga_kerja)} + OH ${formatRupiah(p.total_biaya_overhead)}`;
@@ -732,21 +767,28 @@
     const bahanList = state.summary.bahan_baku || [];
     const tkList = (state.summary.tenaga_kerja || []).filter((t) => Number(t.status_aktif) === 1);
 
+    const bbbUnitTb = p.bbb_per_unit != null ? p.bbb_per_unit : (p.jumlah_produksi > 0 ? p.total_biaya_bahan_baku / p.jumlah_produksi : 0);
+    const btklUnitTb = p.btkl_per_unit != null ? p.btkl_per_unit : (p.jumlah_produksi > 0 ? p.total_biaya_tenaga_kerja / p.jumlah_produksi : 0);
+    const bopUnitTb = p.bop_per_unit != null ? p.bop_per_unit : (p.jumlah_produksi > 0 ? p.total_biaya_overhead / p.jumlah_produksi : 0);
+
     $('totalBiayaCards').innerHTML = `
       <div class="calc-box">
-        <div class="calc-box-title">1. Biaya Bahan Baku</div>
+        <div class="calc-box-title">1. Biaya Bahan Baku (BBB)</div>
         <div class="calc-box-value">${formatRupiah(p.total_biaya_bahan_baku)}</div>
         <div class="calc-box-formula">${formatRupiah(p.biaya_bahan_baku_per_unit)} × ${formatNumber(p.jumlah_produksi, 0)} gelas</div>
+        <div class="calc-box-per-unit">${formatRupiah(bbbUnitTb, 2)} / gelas</div>
       </div>
       <div class="calc-box c2">
-        <div class="calc-box-title">2. Biaya Tenaga Kerja</div>
+        <div class="calc-box-title">2. Biaya Tenaga Kerja (BTKL)</div>
         <div class="calc-box-value">${formatRupiah(p.total_biaya_tenaga_kerja)}</div>
         <div class="calc-box-formula">${tkList.length ? tkList.map((t) => `${t.jumlah_pekerja} org × ${formatRupiah(t.upah_per_jam)} × ${formatNumber(t.jam_kerja_per_hari, 1)} jam`).join(' + ') : '0 pekerja aktif'}</div>
+        <div class="calc-box-per-unit">${formatRupiah(btklUnitTb, 2)} / gelas</div>
       </div>
       <div class="calc-box c3">
-        <div class="calc-box-title">3. Biaya Overhead Pabrik</div>
+        <div class="calc-box-title">3. Biaya Overhead Pabrik (BOP)</div>
         <div class="calc-box-value">${formatRupiah(p.total_biaya_overhead)}</div>
-        <div class="calc-box-formula">${formatRupiah(p.total_overhead_bulanan)} ÷ ${p.hari_operasional_bulan} hari (dibulatkan)</div>
+        <div class="calc-box-formula">${formatRupiah(p.total_overhead_bulanan)} × ${p.hari_periode || 1}/${p.hari_operasional_bulan} hari</div>
+        <div class="calc-box-per-unit">${formatRupiah(bopUnitTb, 2)} / gelas</div>
       </div>
     `;
 
@@ -791,15 +833,268 @@
     $('tbFixedTotal').textContent = formatRupiah(p.total_biaya_tenaga_kerja + p.total_biaya_overhead);
   }
 
-  // ======================== RENDER 7: HPP PER UNIT ========================
+  // ======================== RENDER 7: HPP PER UNIT, KARTU VARIAN & UJI BANDING ========================
+  function renderProdukCards() {
+    if (!state.summary) return;
+    const cards = state.summary.produk_cards || [];
+    const p = state.summary.perhitungan;
+    $('variantPeriodeLabel').textContent = `${p.periode_label} — ${p.periode_deskripsi}`;
+
+    const grid = $('produkCardsGrid');
+    if (cards.length === 0) {
+      grid.innerHTML = '<div class="empty-state">Belum ada produk/varian. Klik <strong>+ Tambah Produk / Varian</strong> untuk menambahkan.</div>';
+      return;
+    }
+
+    grid.innerHTML = cards.map((c) => {
+      const isOpen = Boolean(state.openAccordions[c.id]);
+      const labaCls = c.laba_kotor_per_unit >= 0 ? 'positive' : 'negative';
+      const resepBadge = c.resep_khusus
+        ? '<span class="badge badge-custom-ok">Resep Khusus Tersedia</span>'
+        : `<span class="badge badge-ref-warn">Mengacu Resep ${escapeHtml(c.resep_acuan || 'Utama')}</span>`;
+
+      const bbbRows = (c.rincian.bbb || []).map((b) => `
+        <tr>
+          <td>${escapeHtml(b.nama_bahan)}</td>
+          <td class="text-right">${formatNumber(b.jumlah_pemakaian * c.jumlah_produksi, 2)} ${escapeHtml(b.satuan_pakai)}</td>
+          <td class="text-right">${formatRupiah(b.harga_beli)}/${escapeHtml(b.satuan_beli)}</td>
+          <td class="text-right"><strong>${formatRupiah(b.total_biaya_periode)}</strong></td>
+        </tr>
+      `).join('');
+
+      const btklRows = (c.rincian.btkl || []).map((t) => `
+        <tr>
+          <td>${escapeHtml(t.nama_posisi)} (${t.jumlah_pekerja} org)</td>
+          <td class="text-right">${formatRupiah(t.upah_per_jam)}/jam</td>
+          <td class="text-right">${formatNumber(t.jam_kerja_periode, 1)} jam</td>
+          <td class="text-right"><strong>${formatRupiah(t.total_biaya_periode)}</strong></td>
+        </tr>
+      `).join('');
+
+      const bopRows = (c.rincian.bop || []).map((o) => `
+        <tr>
+          <td>${escapeHtml(o.nama_biaya)}</td>
+          <td class="text-right">${formatRupiah(o.biaya_per_bulan)}</td>
+          <td class="text-center">${escapeHtml(o.periode_asal)}</td>
+          <td class="text-right"><strong>${formatRupiah(o.alokasi_periode)}</strong></td>
+        </tr>
+      `).join('');
+
+      return `
+        <article class="variant-card">
+          <div class="variant-card-head">
+            <div>
+              <h4>${escapeHtml(c.nama_produk)}</h4>
+              <p>${escapeHtml(c.sumber_produksi)}</p>
+              <div class="variant-badges">
+                ${renderSourceBadge(c.sumber_data)}
+                ${resepBadge}
+              </div>
+            </div>
+          </div>
+
+          <div class="variant-metrics">
+            <div class="vm-box">
+              <span>Jumlah Produksi (${escapeHtml(p.periode_label)})</span>
+              <strong>${formatNumber(c.jumlah_produksi, 0)} cup</strong>
+            </div>
+            <div class="vm-box">
+              <span>Total Biaya Produksi</span>
+              <strong>${formatRupiah(c.total_biaya_produksi)}</strong>
+            </div>
+            <div class="vm-box highlight">
+              <span>HPP per Cup</span>
+              <strong>${formatRupiah(c.hpp_per_unit, 2)}</strong>
+            </div>
+            <div class="vm-box">
+              <span>Harga Jual per Cup</span>
+              <strong>${formatRupiah(c.harga_jual)}</strong>
+            </div>
+            <div class="vm-box ${labaCls}">
+              <span>Laba Kotor per Cup</span>
+              <strong>${formatRupiah(c.laba_kotor_per_unit, 2)}</strong>
+            </div>
+            <div class="vm-box ${labaCls}">
+              <span>Persentase Margin Laba</span>
+              <strong>${formatNumber(c.margin_persen, 2)}%</strong>
+            </div>
+          </div>
+
+          <div class="variant-unit-strip">
+            <table class="variant-unit-table">
+              <thead>
+                <tr>
+                  <th>Komponen</th>
+                  <th class="text-right">Total (${formatNumber(c.jumlah_produksi, 0)} gls)</th>
+                  <th class="text-right">Per Gelas</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>BBB (Bahan Baku)</td>
+                  <td class="text-right">${formatRupiah(c.total_bbb)}</td>
+                  <td class="text-right">${formatRupiah(c.bbb_per_unit, 2)}</td>
+                </tr>
+                <tr>
+                  <td>BTKL (Tenaga Kerja)</td>
+                  <td class="text-right">${formatRupiah(c.total_btkl)}</td>
+                  <td class="text-right">${formatRupiah(c.btkl_per_unit != null ? c.btkl_per_unit : (c.jumlah_produksi > 0 ? c.total_btkl / c.jumlah_produksi : 0), 2)}</td>
+                </tr>
+                <tr>
+                  <td>BOP (Overhead)</td>
+                  <td class="text-right">${formatRupiah(c.total_bop)}</td>
+                  <td class="text-right">${formatRupiah(c.bop_per_unit != null ? c.bop_per_unit : (c.jumlah_produksi > 0 ? c.total_bop / c.jumlah_produksi : 0), 2)}</td>
+                </tr>
+                <tr class="vut-total">
+                  <td>Total / HPP per Gelas</td>
+                  <td class="text-right">${formatRupiah(c.total_biaya_produksi)}</td>
+                  <td class="text-right">${formatRupiah(c.hpp_per_unit, 2)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="variant-actions">
+            <button type="button" class="accordion-toggle" data-toggle-accordion="${c.id}">
+              ${isOpen ? '▾ Tutup Rincian Biaya' : '▸ Lihat Rincian Biaya'}
+            </button>
+            <div class="row-actions">
+              <button type="button" class="btn btn-soft btn-xs" data-resep-produk="${escapeHtml(c.nama_produk)}">Resep</button>
+              <button type="button" class="btn btn-soft btn-xs" data-edit-produk="${c.id}">Edit</button>
+              <button type="button" class="btn btn-danger btn-xs" data-delete-produk="${c.id}">Hapus</button>
+            </div>
+          </div>
+
+          <div class="variant-detail-body ${isOpen ? '' : 'hidden'}" id="variantDetail-${c.id}">
+            ${!c.resep_khusus ? `<div class="admin-lock-note">Resep khusus <strong>${escapeHtml(c.nama_produk)}</strong> belum tersedia, sehingga rincian BBB di bawah sementara mengacu pada <strong>${escapeHtml(c.resep_acuan || 'resep utama')}</strong>. Klik tombol <strong>Resep</strong> untuk menambahkan bahan khusus varian ini.</div>` : ''}
+
+            <details class="acc-section" open>
+              <summary><span>A. Biaya Bahan Baku (BBB)</span><span>${formatRupiah(c.total_bbb)} &bull; ${formatRupiah(c.bbb_per_unit, 2)}/gls</span></summary>
+              <div class="acc-table-wrap">
+                <table class="mini-table">
+                  <thead><tr><th>Bahan</th><th class="text-right">Pemakaian</th><th class="text-right">Harga</th><th class="text-right">Total</th></tr></thead>
+                  <tbody>${bbbRows || '<tr><td colspan="4" class="empty-state">Belum ada bahan baku</td></tr>'}</tbody>
+                  <tfoot><tr class="mini-total"><td colspan="3">Total BBB &nbsp;|&nbsp; Per Gelas: <strong>${formatRupiah(c.bbb_per_unit, 2)}</strong></td><td class="text-right">${formatRupiah(c.total_bbb)}</td></tr></tfoot>
+                </table>
+              </div>
+            </details>
+
+            <details class="acc-section">
+              <summary><span>B. Biaya Tenaga Kerja Langsung (BTKL)</span><span>${formatRupiah(c.total_btkl)} &bull; ${formatRupiah(c.btkl_per_unit != null ? c.btkl_per_unit : (c.jumlah_produksi > 0 ? c.total_btkl / c.jumlah_produksi : 0), 2)}/gls</span></summary>
+              <div class="acc-table-wrap">
+                <table class="mini-table">
+                  <thead><tr><th>Tenaga Kerja</th><th class="text-right">Upah</th><th class="text-right">Jam Kerja</th><th class="text-right">Total</th></tr></thead>
+                  <tbody>${btklRows || '<tr><td colspan="4" class="empty-state">Belum ada tenaga kerja aktif</td></tr>'}</tbody>
+                  <tfoot><tr class="mini-total"><td colspan="3">Total BTKL &nbsp;|&nbsp; Per Gelas: <strong>${formatRupiah(c.btkl_per_unit != null ? c.btkl_per_unit : (c.jumlah_produksi > 0 ? c.total_btkl / c.jumlah_produksi : 0), 2)}</strong></td><td class="text-right">${formatRupiah(c.total_btkl)}</td></tr></tfoot>
+                </table>
+              </div>
+            </details>
+
+            <details class="acc-section">
+              <summary><span>C. Biaya Overhead Pabrik (BOP)</span><span>${formatRupiah(c.total_bop)} &bull; ${formatRupiah(c.bop_per_unit != null ? c.bop_per_unit : (c.jumlah_produksi > 0 ? c.total_bop / c.jumlah_produksi : 0), 2)}/gls</span></summary>
+              <div class="acc-table-wrap">
+                <table class="mini-table">
+                  <thead><tr><th>Jenis Biaya</th><th class="text-right">Nominal</th><th class="text-center">Periode</th><th class="text-right">Alokasi</th></tr></thead>
+                  <tbody>${bopRows || '<tr><td colspan="4" class="empty-state">Belum ada biaya overhead</td></tr>'}</tbody>
+                  <tfoot><tr class="mini-total"><td colspan="3">Total BOP &nbsp;|&nbsp; Per Gelas: <strong>${formatRupiah(c.bop_per_unit != null ? c.bop_per_unit : (c.jumlah_produksi > 0 ? c.total_bop / c.jumlah_produksi : 0), 2)}</strong></td><td class="text-right">${formatRupiah(c.total_bop)}</td></tr></tfoot>
+                </table>
+              </div>
+            </details>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function renderUjiBanding() {
+    if (!state.summary || !state.summary.uji_banding) return;
+    const ub = state.summary.uji_banding;
+    const p = state.summary.perhitungan;
+
+    $('ujiBandingSubtitle').textContent =
+      `Produk: ${p.produk_varian} • Periode: ${ub.periode} (${p.periode_deskripsi}) • Jumlah Produksi: ${formatNumber(ub.jumlah_produksi, 0)} cup.`;
+
+    const badge = $('ujiBandingOverallBadge');
+    badge.textContent = ub.semua_sesuai ? 'SESUAI (Selisih Rp0)' : 'TIDAK SESUAI';
+    badge.className = `badge ${ub.semua_sesuai ? 'badge-wawancara' : 'badge-nonaktif'}`;
+
+    $('ujiBandingTableBody').innerHTML = (ub.rows || []).map((r) => {
+      const isUnit = r.komponen.includes('per Gelas') || r.komponen.includes('per Unit');
+      const dec = isUnit ? 2 : null;
+      return `
+        <tr>
+          <td><strong>${escapeHtml(r.komponen)}</strong></td>
+          <td class="text-right">${formatRupiah(r.manual, dec)}</td>
+          <td class="text-right">${formatRupiah(r.aplikasi, dec)}</td>
+          <td class="text-right">${formatRupiah(r.selisih, 2)}</td>
+          <td class="text-center">
+            <span class="badge ${r.sesuai ? 'badge-wawancara' : 'badge-nonaktif'}">${r.sesuai ? 'Sesuai' : 'Tidak Sesuai'}</span>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    const verdict = $('ujiBandingVerdict');
+    verdict.className = `verdict-banner ${ub.semua_sesuai ? 'ok' : 'warn'}`;
+    verdict.textContent = ub.semua_sesuai
+      ? 'Kesimpulan: Perhitungan aplikasi SESUAI dengan perhitungan manual (selisih Rp0 pada seluruh komponen BBB, BTKL, BOP, Total Biaya Produksi, dan HPP per Unit).'
+      : 'Peringatan: Ditemukan selisih antara perhitungan aplikasi dan manual. Silakan periksa kembali data input.';
+
+    const lk = ub.langkah || {};
+    $('ujiBandingSteps').innerHTML = `
+      <div class="step-group">
+        <strong>1. Biaya Bahan Baku (BBB) per Cup &amp; Total</strong>
+        <ul>${(lk.bbb || []).map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ul>
+        <div style="margin-top:4px;"><strong>Total BBB:</strong> ${escapeHtml(lk.bbb_formula || '')}</div>
+      </div>
+      <div class="step-group">
+        <strong>2. Biaya Tenaga Kerja Langsung (BTKL)</strong>
+        <ul>${(lk.btkl || []).map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ul>
+        <div style="margin-top:4px;"><strong>BTKL per gelas:</strong> ${escapeHtml(lk.btkl_unit_formula || '')}</div>
+      </div>
+      <div class="step-group">
+        <strong>3. Biaya Overhead Pabrik (BOP)</strong>
+        <div>${escapeHtml(lk.bop_formula || '')}</div>
+      </div>
+      <div class="step-group">
+        <strong>4. Total Biaya Produksi &amp; HPP per Unit</strong>
+        <div>Total = ${escapeHtml(lk.total_formula || '')}</div>
+        <div>HPP = ${escapeHtml(lk.hpp_formula || '')}</div>
+      </div>
+    `;
+  }
+
   function renderHppUnit() {
     if (!state.summary) return;
     const p = state.summary.perhitungan;
 
-    $('hppContextText').textContent = `Produk: ${p.produk_varian} | Tanggal: ${formatTanggalId(p.tanggal)} | Produksi: ${formatNumber(p.jumlah_produksi, 0)} gelas`;
+    const bbbUnit = p.bbb_per_unit != null ? p.bbb_per_unit : (p.jumlah_produksi > 0 ? p.total_biaya_bahan_baku / p.jumlah_produksi : 0);
+    const btklUnit = p.btkl_per_unit != null ? p.btkl_per_unit : (p.jumlah_produksi > 0 ? p.total_biaya_tenaga_kerja / p.jumlah_produksi : 0);
+    const bopUnit = p.bop_per_unit != null ? p.bop_per_unit : (p.jumlah_produksi > 0 ? p.total_biaya_overhead / p.jumlah_produksi : 0);
+
+    $('hppContextText').textContent = `Produk: ${p.produk_varian} | Periode: ${p.periode_label} (${p.periode_deskripsi}) | Produksi: ${formatNumber(p.jumlah_produksi, 0)} gelas`;
     $('hppPerUnitBig').textContent = `${formatRupiah(p.hpp_per_unit, 2)} / gelas`;
+    if ($('hppUnitChips')) {
+      $('hppUnitChips').innerHTML = `
+        <div class="unit-chip">
+          <span>BBB / Gelas</span>
+          <strong>${formatRupiah(bbbUnit, 2)}</strong>
+          <small>${formatRupiah(p.total_biaya_bahan_baku)} ÷ ${formatNumber(p.jumlah_produksi, 0)}</small>
+        </div>
+        <div class="unit-chip">
+          <span>BTKL / Gelas</span>
+          <strong>${formatRupiah(btklUnit, 2)}</strong>
+          <small>${formatRupiah(p.total_biaya_tenaga_kerja)} ÷ ${formatNumber(p.jumlah_produksi, 0)}</small>
+        </div>
+        <div class="unit-chip">
+          <span>BOP / Gelas</span>
+          <strong>${formatRupiah(bopUnit, 2)}</strong>
+          <small>${formatRupiah(p.total_biaya_overhead)} ÷ ${formatNumber(p.jumlah_produksi, 0)}</small>
+        </div>
+      `;
+    }
     $('hppEquationBox').textContent =
-      `${formatRupiah(p.total_biaya_produksi)} ÷ ${formatNumber(p.jumlah_produksi, 0)} gelas = ${formatRupiah(p.hpp_per_unit, 2)} per gelas`;
+      `HPP = ${formatRupiah(bbbUnit, 2)} + ${formatRupiah(btklUnit, 2)} + ${formatRupiah(bopUnit, 2)} = ${formatRupiah(p.hpp_per_unit, 2)} / gelas`;
     $('inputHargaJual').value = Number(p.harga_jual_per_unit);
 
     const maxPrice = Math.max(1, p.harga_jual_per_unit, p.hpp_per_unit);
@@ -820,20 +1115,25 @@
     const selCls = p.selisih_per_unit >= 0 ? 'positive' : 'negative';
     const labaCls = p.laba_kotor_penjualan >= 0 ? 'positive' : 'negative';
     $('hppAnalysisRows').innerHTML = `
-      <div class="stat-row ${selCls}"><span>Selisih (Harga Jual − HPP)</span><strong>${formatRupiah(p.selisih_per_unit, 2)} / gelas</strong></div>
-      <div class="stat-row"><span>Persentase Margin (dari Harga Jual)</span><strong>${formatNumber(p.margin_persen, 2)}%</strong></div>
+      <div class="stat-row ${selCls}"><span>Laba Kotor / Selisih (Harga Jual − HPP)</span><strong>${formatRupiah(p.selisih_per_unit, 2)} / cup</strong></div>
+      <div class="stat-row"><span>Margin Laba = (Laba Kotor ÷ Harga Jual) × 100%</span><strong>${formatNumber(p.margin_persen, 2)}%</strong></div>
       <div class="stat-row"><span>Persentase Markup (dari HPP)</span><strong>${formatNumber(p.markup_persen, 2)}%</strong></div>
-      <div class="stat-row"><span>Pendapatan Penjualan (${formatNumber(p.jumlah_penjualan, 0)} gelas)</span><strong>${formatRupiah(p.pendapatan_penjualan)}</strong></div>
-      <div class="stat-row ${labaCls}"><span>Laba Kotor dari Penjualan</span><strong>${formatRupiah(p.laba_kotor_penjualan)}</strong></div>
-      <div class="stat-row"><span>Potensi Laba Jika Terjual Semua (${formatNumber(p.jumlah_produksi, 0)} gelas)</span><strong>${formatRupiah(p.potensi_laba_penuh)}</strong></div>
-      <div class="stat-row"><span>Titik Impas (BEP) Harian</span><strong>${p.bep_unit > 0 ? `${formatNumber(p.bep_unit, 0)} gelas` : 'Harga jual belum menutup biaya bahan'}</strong></div>
+      <div class="stat-row"><span>Pendapatan Penjualan (${formatNumber(p.jumlah_penjualan, 0)} cup)</span><strong>${formatRupiah(p.pendapatan_penjualan)}</strong></div>
+      <div class="stat-row ${labaCls}"><span>Laba Kotor dari Penjualan (${escapeHtml(p.periode_label)})</span><strong>${formatRupiah(p.laba_kotor_penjualan)}</strong></div>
+      <div class="stat-row"><span>Potensi Laba Jika Terjual Semua (${formatNumber(p.jumlah_produksi, 0)} cup)</span><strong>${formatRupiah(p.potensi_laba_penuh)}</strong></div>
+      <div class="stat-row"><span>Titik Impas (BEP) ${escapeHtml(p.periode_label)}</span><strong>${p.bep_unit > 0 ? `${formatNumber(p.bep_unit, 0)} cup` : 'Harga jual belum menutup biaya bahan'}</strong></div>
     `;
 
-    // Sinkronkan slider simulasi dengan nilai aktual saat pertama kali render
+    // Kartu Produk/Varian & Uji Banding
+    renderProdukCards();
+    renderUjiBanding();
+
+    // Sinkronkan slider simulasi dengan nilai aktual
     const simProd = $('simProduksiRange');
     const simHarga = $('simHargaRange');
     if (simProd && simHarga) {
-      simProd.value = Math.min(400, Math.max(20, p.jumlah_produksi || 150));
+      simProd.max = Math.max(400, p.jumlah_produksi * 2);
+      simProd.value = Math.min(Number(simProd.max), Math.max(20, p.jumlah_produksi || 150));
       simHarga.value = Math.min(25000, Math.max(5000, p.harga_jual_per_unit || 10000));
       updateSimulation();
     }
@@ -875,7 +1175,8 @@
     const periodeCustom = $('laporanPeriodeInput').value.trim();
     const periodeLabel = state.viewingSnapshot
       ? state.viewingSnapshot.periode_label
-      : (periodeCustom || `Harian — ${formatTanggalId(p.tanggal)}`);
+      : (periodeCustom || `${p.periode_label || 'Harian'} (${p.periode_deskripsi || '1 hari operasional'}) — ${formatTanggalId(p.tanggal)}`);
+    const produkCardsLap = src.produk_cards || [];
 
     $('printableReport').innerHTML = `
       <div class="report-header">
@@ -972,7 +1273,7 @@
         </div>
 
         <div>
-          <div class="report-section-title">B. Biaya Tenaga Kerja Langsung (per Hari)</div>
+          <div class="report-section-title">B. Biaya Tenaga Kerja Langsung (${escapeHtml(p.periode_label || 'Harian')})</div>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
@@ -980,9 +1281,9 @@
                   <th>Posisi</th>
                   <th class="text-center">Pekerja</th>
                   <th class="text-right">Upah / Jam</th>
-                  <th class="text-center">Jam / Hari</th>
+                  <th class="text-center">Jam (${escapeHtml(p.periode_label || 'Harian')})</th>
                   <th>Sistem Bayar</th>
-                  <th class="text-right">Total / Hari</th>
+                  <th class="text-right">Total (${escapeHtml(p.periode_label || 'Harian')})</th>
                   <th>Sumber</th>
                 </tr>
               </thead>
@@ -992,9 +1293,9 @@
                     <td>${escapeHtml(t.nama_posisi)}</td>
                     <td class="text-center">${t.jumlah_pekerja} orang</td>
                     <td class="text-right">${formatRupiah(t.upah_per_jam)}</td>
-                    <td class="text-center">${formatNumber(t.jam_kerja_per_hari, 1)} jam</td>
+                    <td class="text-center">${formatNumber((t.jam_kerja_per_hari || 0) * (p.hari_periode || 1), 1)} jam</td>
                     <td>${escapeHtml(t.sistem_pembayaran)}</td>
-                    <td class="text-right">${formatRupiah(t.total_biaya_harian)}</td>
+                    <td class="text-right">${formatRupiah(t.total_biaya_periode != null ? t.total_biaya_periode : t.total_biaya_harian)}</td>
                     <td>${renderSourceBadge(t.sumber_data)}</td>
                   </tr>
                 `).join('')}
@@ -1011,7 +1312,7 @@
         </div>
 
         <div>
-          <div class="report-section-title">C. Biaya Overhead Pabrik (Asumsi ${p.hari_operasional_bulan} Hari Operasional/Bulan)</div>
+          <div class="report-section-title">C. Biaya Overhead Pabrik (Alokasi ${escapeHtml(p.periode_label || 'Harian')} — ${p.hari_periode || 1}/${p.hari_operasional_bulan} hari)</div>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
@@ -1019,7 +1320,7 @@
                   <th>No</th>
                   <th>Jenis Biaya</th>
                   <th class="text-right">Biaya / Bulan</th>
-                  <th class="text-right">Alokasi / Hari</th>
+                  <th class="text-right">Alokasi ${escapeHtml(p.periode_label || 'Harian')}</th>
                   <th>Sumber</th>
                 </tr>
               </thead>
@@ -1029,7 +1330,7 @@
                     <td>${i + 1}</td>
                     <td>${escapeHtml(o.nama_biaya)}</td>
                     <td class="text-right">${formatRupiah(o.biaya_per_bulan)}</td>
-                    <td class="text-right">${formatRupiah(o.biaya_per_hari, 2)}</td>
+                    <td class="text-right">${formatRupiah(o.biaya_periode != null ? o.biaya_periode : o.biaya_per_hari, 2)}</td>
                     <td>${renderSourceBadge(o.sumber_data)}</td>
                   </tr>
                 `).join('')}
@@ -1046,17 +1347,98 @@
           </div>
         </div>
 
-        <div class="report-box">
-          <h4>D. Rekapitulasi Akhir Perhitungan HPP</h4>
-          <div class="report-kv"><span>Total Biaya Bahan Baku (${formatRupiah(p.biaya_bahan_baku_per_unit)} × ${formatNumber(p.jumlah_produksi, 0)} gelas)</span><strong>${formatRupiah(p.total_biaya_bahan_baku)}</strong></div>
-          <div class="report-kv"><span>Total Biaya Tenaga Kerja Langsung</span><strong>${formatRupiah(p.total_biaya_tenaga_kerja)}</strong></div>
-          <div class="report-kv"><span>Total Biaya Overhead Pabrik (${formatRupiah(p.total_overhead_bulanan)} ÷ ${p.hari_operasional_bulan} hari)</span><strong>${formatRupiah(p.total_biaya_overhead)}</strong></div>
-          <div class="report-kv" style="border-top:1px solid #CEB393;margin-top:6px;padding-top:6px;"><span><strong>Total Biaya Produksi</strong></span><strong>${formatRupiah(p.total_biaya_produksi)}</strong></div>
-          <div class="report-kv"><span>Jumlah Produksi</span><strong>${formatNumber(p.jumlah_produksi, 0)} gelas</strong></div>
-          <div class="report-kv"><span><strong>HPP per Gelas</strong></span><strong>${formatRupiah(p.hpp_per_unit, 2)}</strong></div>
-          <div class="report-kv"><span>Harga Jual per Gelas</span><strong>${formatRupiah(p.harga_jual_per_unit)}</strong></div>
-          <div class="report-kv"><span><strong>Selisih Harga Jual dan HPP (Margin ${formatNumber(p.margin_persen, 2)}%)</strong></span><strong>${formatRupiah(p.selisih_per_unit, 2)}</strong></div>
+        <div>
+          <div class="report-section-title">D. Rekapitulasi Total Biaya Produksi &amp; Biaya per Gelas (Pembagi: ${formatNumber(p.jumlah_produksi, 0)} gelas produksi)</div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Komponen Biaya</th>
+                  <th class="text-right">Total Biaya Produksi</th>
+                  <th class="text-right">Biaya per Gelas</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Biaya Bahan Baku (BBB)</td>
+                  <td class="text-right">${formatRupiah(p.total_biaya_bahan_baku)}</td>
+                  <td class="text-right"><strong>${formatRupiah(p.bbb_per_unit != null ? p.bbb_per_unit : p.biaya_bahan_baku_per_unit, 2)}</strong></td>
+                </tr>
+                <tr>
+                  <td>Biaya Tenaga Kerja Langsung (BTKL)</td>
+                  <td class="text-right">${formatRupiah(p.total_biaya_tenaga_kerja)}</td>
+                  <td class="text-right"><strong>${formatRupiah(p.btkl_per_unit != null ? p.btkl_per_unit : (p.jumlah_produksi > 0 ? p.total_biaya_tenaga_kerja / p.jumlah_produksi : 0), 2)}</strong></td>
+                </tr>
+                <tr>
+                  <td>Biaya Overhead Pabrik (BOP — alokasi ${p.hari_periode || 1}/${p.hari_operasional_bulan} hari)</td>
+                  <td class="text-right">${formatRupiah(p.total_biaya_overhead)}</td>
+                  <td class="text-right"><strong>${formatRupiah(p.bop_per_unit != null ? p.bop_per_unit : (p.jumlah_produksi > 0 ? p.total_biaya_overhead / p.jumlah_produksi : 0), 2)}</strong></td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr class="table-total">
+                  <td>Total Biaya Produksi &amp; HPP per Gelas</td>
+                  <td class="text-right">${formatRupiah(p.total_biaya_produksi)}</td>
+                  <td class="text-right">${formatRupiah(p.hpp_per_unit, 2)}</td>
+                </tr>
+                <tr>
+                  <td>Harga Jual per Gelas</td>
+                  <td class="text-right muted">-</td>
+                  <td class="text-right"><strong>${formatRupiah(p.harga_jual_per_unit)}</strong></td>
+                </tr>
+                <tr class="table-total">
+                  <td>Laba Kotor per Gelas (Margin ${formatNumber(p.margin_persen, 2)}%)</td>
+                  <td class="text-right muted">-</td>
+                  <td class="text-right">${formatRupiah(p.selisih_per_unit, 2)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div class="sub-note" style="margin-top:6px;">
+            Rumus HPP/gelas: ${formatRupiah(p.bbb_per_unit != null ? p.bbb_per_unit : p.biaya_bahan_baku_per_unit, 2)} + ${formatRupiah(p.btkl_per_unit != null ? p.btkl_per_unit : (p.jumlah_produksi > 0 ? p.total_biaya_tenaga_kerja / p.jumlah_produksi : 0), 2)} + ${formatRupiah(p.bop_per_unit != null ? p.bop_per_unit : (p.jumlah_produksi > 0 ? p.total_biaya_overhead / p.jumlah_produksi : 0), 2)} = <strong>${formatRupiah(p.hpp_per_unit, 2)} / gelas</strong>
+          </div>
         </div>
+
+        ${produkCardsLap.length > 0 ? `
+          <div>
+            <div class="report-section-title">E. Ringkasan HPP Setiap Produk / Varian (${escapeHtml(p.periode_label || 'Harian')})</div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Produk / Varian</th>
+                    <th class="text-right">Produksi</th>
+                    <th class="text-right">BBB / Gls</th>
+                    <th class="text-right">BTKL / Gls</th>
+                    <th class="text-right">BOP / Gls</th>
+                    <th class="text-right">HPP / Gls</th>
+                    <th class="text-right">Total Biaya</th>
+                    <th class="text-right">Harga Jual</th>
+                    <th class="text-right">Laba / Gls</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${produkCardsLap.map((c) => `
+                    <tr>
+                      <td>
+                        <strong>${escapeHtml(c.nama_produk)}</strong>
+                        ${c.resep_khusus ? '' : `<span class="sub-note">Mengacu resep ${escapeHtml(c.resep_acuan || 'utama')}</span>`}
+                      </td>
+                      <td class="text-right">${formatNumber(c.jumlah_produksi, 0)} gls</td>
+                      <td class="text-right">${formatRupiah(c.bbb_per_unit, 2)}</td>
+                      <td class="text-right">${formatRupiah(c.btkl_per_unit != null ? c.btkl_per_unit : (c.jumlah_produksi > 0 ? c.total_btkl / c.jumlah_produksi : 0), 2)}</td>
+                      <td class="text-right">${formatRupiah(c.bop_per_unit != null ? c.bop_per_unit : (c.jumlah_produksi > 0 ? c.total_bop / c.jumlah_produksi : 0), 2)}</td>
+                      <td class="text-right"><strong>${formatRupiah(c.hpp_per_unit, 2)}</strong></td>
+                      <td class="text-right">${formatRupiah(c.total_biaya_produksi)}</td>
+                      <td class="text-right">${formatRupiah(c.harga_jual)}</td>
+                      <td class="text-right">${formatRupiah(c.laba_kotor_per_unit, 2)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ` : ''}
 
         <div class="report-footer">
           <div>
@@ -1107,6 +1489,151 @@
         </td>
       </tr>
     `).join('');
+  }
+
+  // ======================== RENDER 10: BACKUP, RESTORE & RESET ========================
+  function renderBackup() {
+    const grid = $('backupCountsGrid');
+    if (!grid) return;
+    const c = state.backupCounts || {};
+    const labels = [
+      ['identitas_usaha', 'Identitas Usaha'],
+      ['produk_varian', 'Produk / Varian'],
+      ['bahan_baku', 'Bahan Baku'],
+      ['tenaga_kerja', 'Tenaga Kerja'],
+      ['overhead_pabrik', 'Overhead Pabrik'],
+      ['produksi', 'Catatan Produksi'],
+      ['laporan_hpp', 'Riwayat Laporan'],
+      ['users', 'Akun Login (Aman)']
+    ];
+    grid.innerHTML = labels.map(([k, lbl]) => `
+      <div class="bkp-count-box">
+        <span>${escapeHtml(lbl)}</span>
+        <strong>${formatNumber(c[k] || 0, 0)} baris</strong>
+      </div>
+    `).join('');
+  }
+
+  function openProdukModal(item = null) {
+    const isEdit = Boolean(item);
+    const varianResep = [...new Set(state.bahanAll.map((b) => b.produk_varian))];
+    openModal({
+      title: isEdit ? 'Edit Produk / Varian' : 'Tambah Produk / Varian Baru',
+      submitText: isEdit ? 'Perbarui Produk' : 'Simpan Produk',
+      bodyHtml: `
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="mPrdNama">Nama Produk / Varian *</label>
+            <input type="text" id="mPrdNama" value="${escapeHtml(item ? item.nama_produk : '')}" required placeholder="Contoh: Sticky Milk Strawberry">
+          </div>
+          <div class="form-group">
+            <label for="mPrdTarget">Target Produksi Harian (cup) *</label>
+            <input type="number" id="mPrdTarget" min="1" step="1" value="${item ? item.target_produksi_harian : 60}" required>
+          </div>
+          <div class="form-group">
+            <label for="mPrdHarga">Harga Jual per Cup (Rp) *</label>
+            <input type="number" id="mPrdHarga" min="1" step="100" value="${item ? item.harga_jual : 10000}" required>
+          </div>
+          <div class="form-group">
+            <label for="mPrdAcuan">Resep Acuan (Jika Resep Khusus Belum Ada)</label>
+            <select id="mPrdAcuan">
+              <option value="">(Tidak ada — saya akan isi resep khusus)</option>
+              ${varianResep.map((v) => `<option value="${escapeHtml(v)}" ${(item && item.resep_acuan === v) ? 'selected' : ''}>Mengacu: ${escapeHtml(v)}</option>`).join('')}
+            </select>
+          </div>
+          ${!isEdit ? `
+            <div class="form-group">
+              <label for="mPrdSalin">Salin Resep untuk Diedit?</label>
+              <select id="mPrdSalin">
+                <option value="">Jangan salin (gunakan acuan)</option>
+                ${varianResep.map((v) => `<option value="${escapeHtml(v)}">Salin dari: ${escapeHtml(v)}</option>`).join('')}
+              </select>
+            </div>
+          ` : ''}
+          <div class="form-group">
+            <label for="mPrdSumber">Sumber Data</label>
+            <select id="mPrdSumber">
+              <option value="estimasi" ${(!item || item.sumber_data === 'estimasi') ? 'selected' : ''}>Estimasi</option>
+              <option value="wawancara" ${(item && item.sumber_data === 'wawancara') ? 'selected' : ''}>Hasil Wawancara</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label for="mPrdDesc">Deskripsi / Catatan</label>
+            <input type="text" id="mPrdDesc" value="${escapeHtml(item ? (item.deskripsi || '') : '')}" placeholder="Opsional: keterangan varian minuman">
+          </div>
+        </div>
+      `,
+      onSubmit: async () => {
+        const payload = {
+          nama_produk: $('mPrdNama').value.trim(),
+          target_produksi_harian: $('mPrdTarget').value,
+          harga_jual: $('mPrdHarga').value,
+          resep_acuan: $('mPrdAcuan').value,
+          sumber_data: $('mPrdSumber').value,
+          deskripsi: $('mPrdDesc').value.trim(),
+          status_aktif: 1
+        };
+        if (!isEdit && $('mPrdSalin')) {
+          payload.salin_resep_dari = $('mPrdSalin').value;
+        }
+        if (!payload.nama_produk) return showModalError('Nama produk / varian wajib diisi.');
+        if (Number(payload.target_produksi_harian) < 1) return showModalError('Target produksi minimal 1 cup.');
+        if (Number(payload.harga_jual) < 1) return showModalError('Harga jual harus lebih besar dari 0.');
+
+        if (isEdit) {
+          payload.id = item.id;
+          const res = await apiRequest('api/produk.php', { method: 'PUT', body: payload });
+          showToast(res.message);
+        } else {
+          const res = await apiRequest('api/produk.php', { method: 'POST', body: payload });
+          showToast(res.message);
+        }
+        closeModal();
+        await loadAllData();
+      }
+    });
+  }
+
+  function openResetModal(mode) {
+    const isSeed = mode === 'seed';
+    openModal({
+      title: isSeed ? 'Konfirmasi Reset ke Data Awal' : 'Konfirmasi Kosongkan Seluruh Data',
+      submitText: isSeed ? 'Ya, Reset ke Data Awal' : 'Ya, Kosongkan Data',
+      bodyHtml: `
+        <div class="form-grid">
+          <div class="form-group full">
+            <p style="font-size:13.6px;line-height:1.55;">
+              ${isSeed
+                ? 'Tindakan ini akan menghapus perubahan data saat ini dan mengembalikan database ke <strong>data awal contoh Sticky Milk</strong>. Akun login pengguna tetap aman.'
+                : 'Tindakan ini akan <strong>mengosongkan seluruh data</strong> identitas usaha, produk, bahan baku, tenaga kerja, overhead, produksi, dan riwayat laporan. Akun login pengguna tetap aman.'}
+            </p>
+            <p style="font-size:12.8px;color:#A52A22;margin-top:8px;font-weight:600;">
+              Saran: Unduh file Backup terlebih dahulu sebelum melanjutkan.
+            </p>
+          </div>
+          <div class="form-group full">
+            <label for="mResetConfirmText">Ketik <code>RESET</code> untuk mengonfirmasi *</label>
+            <input type="text" id="mResetConfirmText" placeholder="RESET" autocomplete="off" required>
+          </div>
+        </div>
+      `,
+      onSubmit: async () => {
+        const text = $('mResetConfirmText').value.trim().toUpperCase();
+        if (text !== 'RESET') {
+          return showModalError('Anda harus mengetik kata RESET dengan benar.');
+        }
+        const res = await apiRequest('api/backup.php?action=reset', {
+          method: 'POST',
+          body: { mode, konfirmasi: 'RESET' }
+        });
+        showToast(res.message);
+        state.activeProduksiId = null;
+        state.viewingSnapshot = null;
+        localStorage.removeItem('sm_active_produksi_id');
+        closeModal();
+        await loadAllData();
+      }
+    });
   }
 
   // ======================== MODAL SYSTEM ========================
@@ -1852,6 +2379,14 @@
     $('refreshBtn').addEventListener('click', loadAllData);
     $('retryDbBtn').addEventListener('click', loadAllData);
 
+    $('activePeriodeSelect').addEventListener('change', async (e) => {
+      state.activePeriode = ['harian', 'mingguan', 'bulanan'].includes(e.target.value) ? e.target.value : 'harian';
+      state.viewingSnapshot = null;
+      localStorage.setItem('sm_active_periode', state.activePeriode);
+      await loadAllData();
+      showToast(`Periode perhitungan diubah ke ${state.activePeriode.toUpperCase()}.`);
+    });
+
     $('activeProduksiSelect').addEventListener('change', async (e) => {
       state.activeProduksiId = Number(e.target.value) || null;
       state.viewingSnapshot = null;
@@ -1907,6 +2442,44 @@
     $('addTkBtn').addEventListener('click', () => openTkModal(null));
     $('addOhBtn').addEventListener('click', () => openOhModal(null));
     $('addProduksiBtn').addEventListener('click', () => openProduksiModal(null));
+    $('addProdukBtn').addEventListener('click', () => openProdukModal(null));
+
+    // Backup, Restore & Reset
+    $('downloadBackupBtn').addEventListener('click', () => {
+      window.location.href = 'api/backup.php?action=download';
+      showToast('Mengunduh file backup database (.json)...');
+    });
+
+    $('restoreForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fileInput = $('restoreFileInput');
+      if (!fileInput.files || fileInput.files.length === 0) {
+        return showToast('Pilih file backup (.json) terlebih dahulu.', 'error');
+      }
+      const file = fileInput.files[0];
+      openConfirm(`Restore database dari file "${file.name}"? Data operasional saat ini akan diganti dengan isi backup.`, async () => {
+        const fd = new FormData();
+        fd.append('backup_file', file);
+        const res = await fetch('api/backup.php?action=restore', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: fd
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Gagal melakukan restore database.');
+        }
+        showToast(data.message);
+        fileInput.value = '';
+        state.activeProduksiId = null;
+        state.viewingSnapshot = null;
+        localStorage.removeItem('sm_active_produksi_id');
+        await loadAllData();
+      });
+    });
+
+    $('resetSeedBtn').addEventListener('click', () => openResetModal('seed'));
+    $('resetEmptyBtn').addEventListener('click', () => openResetModal('kosong'));
 
     // Form Hari Operasional di halaman Overhead
     $('hariOperasionalForm').addEventListener('submit', async (e) => {
@@ -1969,6 +2542,7 @@
           method: 'POST',
           body: {
             produksi_id: state.activeProduksiId,
+            periode: state.activePeriode,
             periode_label: $('laporanPeriodeInput').value.trim()
           }
         });
@@ -1989,6 +2563,7 @@
       } else {
         const params = new URLSearchParams();
         if (state.activeProduksiId) params.set('produksi_id', String(state.activeProduksiId));
+        params.set('periode_mode', state.activePeriode || 'harian');
         const periode = $('laporanPeriodeInput').value.trim();
         if (periode) params.set('periode', periode);
         window.location.href = `api/laporan_pdf.php?${params.toString()}`;
@@ -2089,6 +2664,31 @@
         if (item) {
           openConfirm(`Hapus akun "${item.username}" (${item.nama_lengkap})?`, async () => {
             const res = await apiRequest(`api/users.php?id=${item.id}`, { method: 'DELETE' });
+            showToast(res.message);
+            await loadAllData();
+          });
+        }
+      } else if (btn.dataset.toggleAccordion) {
+        const id = btn.dataset.toggleAccordion;
+        const willOpen = !state.openAccordions[id];
+        state.openAccordions[id] = willOpen;
+        const body = $(`variantDetail-${id}`);
+        if (body) body.classList.toggle('hidden', !willOpen);
+        btn.textContent = willOpen ? '▾ Tutup Rincian Biaya' : '▸ Lihat Rincian Biaya';
+      } else if (btn.dataset.resepProduk) {
+        state.bahanVarianFilter = btn.dataset.resepProduk;
+        navigateTo('bahan');
+        renderBahanBaku();
+      } else if (btn.dataset.editProduk) {
+        const list = (state.summary && state.summary.produk_master) || [];
+        const item = list.find((x) => Number(x.id) === Number(btn.dataset.editProduk));
+        if (item) openProdukModal(item);
+      } else if (btn.dataset.deleteProduk) {
+        const list = (state.summary && state.summary.produk_master) || [];
+        const item = list.find((x) => Number(x.id) === Number(btn.dataset.deleteProduk));
+        if (item) {
+          openConfirm(`Hapus produk/varian "${item.nama_produk}"?`, async () => {
+            const res = await apiRequest(`api/produk.php?id=${item.id}`, { method: 'DELETE' });
             showToast(res.message);
             await loadAllData();
           });

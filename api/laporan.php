@@ -37,7 +37,8 @@ if ($method === 'GET') {
 if ($method === 'POST') {
     $input = get_json_input();
     $produksiId = isset($input['produksi_id']) && is_numeric($input['produksi_id']) ? (int)$input['produksi_id'] : null;
-    $summary = build_hpp_summary($pdo, $produksiId);
+    $periode = isset($input['periode']) ? normalize_periode($input['periode']) : 'harian';
+    $summary = build_hpp_summary($pdo, $produksiId, $periode);
     $p = $summary['perhitungan'];
 
     if ($p['jumlah_produksi'] <= 0) {
@@ -49,7 +50,7 @@ if ($method === 'POST') {
 
     $periodeLabel = trim(isset($input['periode_label']) ? (string)$input['periode_label'] : '');
     if ($periodeLabel === '') {
-        $periodeLabel = 'Harian - ' . format_tanggal_id($p['tanggal']);
+        $periodeLabel = $p['periode_label'] . ' (' . $p['periode_deskripsi'] . ') - ' . format_tanggal_id($p['tanggal']);
     }
 
     $kodeLaporan = 'HPP-' . date('Ymd-His') . '-' . substr(uniqid(), -3);

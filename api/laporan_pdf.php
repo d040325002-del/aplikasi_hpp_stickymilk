@@ -154,6 +154,7 @@ $pdo = get_db();
 
 $laporanId = isset($_GET['laporan_id']) && is_numeric($_GET['laporan_id']) ? (int)$_GET['laporan_id'] : 0;
 $produksiId = isset($_GET['produksi_id']) && is_numeric($_GET['produksi_id']) ? (int)$_GET['produksi_id'] : null;
+$periodeMode = isset($_GET['periode_mode']) ? normalize_periode($_GET['periode_mode']) : 'harian';
 $periodeOverride = isset($_GET['periode']) ? trim((string)$_GET['periode']) : '';
 
 $kodeLaporan = 'DRAFT-' . date('Ymd-His');
@@ -173,14 +174,18 @@ if ($laporanId > 0) {
     $kodeLaporan = $lapRow['kode_laporan'];
     $periodeLabel = $lapRow['periode_label'];
 } else {
-    $summary = build_hpp_summary($pdo, $produksiId);
+    $summary = build_hpp_summary($pdo, $produksiId, $periodeMode);
+    $pTmp = $summary['perhitungan'];
     $periodeLabel = $periodeOverride !== ''
         ? $periodeOverride
-        : 'Harian - ' . format_tanggal_id($summary['perhitungan']['tanggal']);
+        : $pTmp['periode_label'] . ' - ' . $pTmp['hari_periode'] . ' hari operasional - ' . format_tanggal_id($pTmp['tanggal']);
 }
 
 $id = $summary['identitas'];
 $p = $summary['perhitungan'];
+$periodeNama = isset($p['periode_label']) ? $p['periode_label'] : 'Harian';
+$hariPeriodePdf = isset($p['hari_periode']) ? (int)$p['hari_periode'] : 1;
+$produkCardsPdf = isset($summary['produk_cards']) ? $summary['produk_cards'] : array();
 $bahanList = $summary['bahan_baku'];
 $tkList = $summary['tenaga_kerja'];
 $ohList = $summary['overhead'];
@@ -346,7 +351,7 @@ $y += 28;
 // 3. TABEL TENAGA KERJA LANGSUNG
 $ensureSpace(75);
 $pdf->setFillRgb(111, 69, 40);
-$pdf->text($marginX, $y, 'B. BIAYA TENAGA KERJA LANGSUNG (PER HARI)', 9.5, 'F2');
+$pdf->text($marginX, $y, 'B. BIAYA TENAGA KERJA LANGSUNG (' . strtoupper($periodeNama) . ')', 9.2, 'F2');
 $y += 14;
 
 $pdf->setFillRgb(139, 94, 60);
@@ -355,9 +360,9 @@ $pdf->setFillRgb(255, 255, 255);
 $pdf->text($marginX + 6, $y + 5, 'Posisi / Keterangan', 7.8, 'F2');
 $pdf->text($marginX + 190, $y + 5, 'Pekerja', 7.8, 'F2');
 $pdf->text($marginX + 245, $y + 5, 'Upah/Jam', 7.8, 'F2');
-$pdf->text($marginX + 320, $y + 5, 'Jam/Hari', 7.8, 'F2');
-$pdf->text($marginX + 375, $y + 5, 'Sistem', 7.8, 'F2');
-$pdf->text($marginX + 422, $y + 5, 'Total / Hari', 7.8, 'F2', 'R', 92);
+$pdf->text($marginX + 320, $y + 5, 'Jam/' . $periodeNama, 7.8, 'F2');
+$pdf->text($marginX + 382, $y + 5, 'Sistem', 7.8, 'F2');
+$pdf->text($marginX + 422, $y + 5, 'Total ' . $periodeNama, 7.8, 'F2', 'R', 92);
 $y += 18;
 
 foreach ($tkList as $idx => $tk) {
@@ -373,9 +378,10 @@ foreach ($tkList as $idx => $tk) {
     $pdf->text($marginX + 6, $y + 4, $pdf->clipText($tk['nama_posisi'], 34), 7.6, 'F1');
     $pdf->text($marginX + 190, $y + 4, $tk['jumlah_pekerja'] . ' orang', 7.6, 'F1');
     $pdf->text($marginX + 245, $y + 4, format_rupiah($tk['upah_per_jam']), 7.6, 'F1');
-    $pdf->text($marginX + 320, $y + 4, rtrim(rtrim(number_format($tk['jam_kerja_per_hari'], 1, ',', '.'), '0'), ',') . ' jam', 7.6, 'F1');
-    $pdf->text($marginX + 375, $y + 4, $tk['sistem_pembayaran'], 7.6, 'F1');
-    $pdf->text($marginX + 422, $y + 4, format_rupiah($tk['total_biaya_harian']), 7.6, 'F1', 'R', 92);
+    $jamTampil = (float)$tk['jam_kerja_per_hari'] * $hariPeriodePdf;
+    $pdf->text($marginX + 320, $y + 4, rtrim(rtrim(number_format($jamTampil, 1, ',', '.'), '0'), ',') . ' jam', 7.6, 'F1');
+    $pdf->text($marginX + 382, $y + 4, $tk['sistem_pembayaran'], 7.6, 'F1');
+    $pdf->text($marginX + 422, $y + 4, format_rupiah(isset($tk['total_biaya_periode']) ? $tk['total_biaya_periode'] : $tk['total_biaya_harian']), 7.6, 'F1', 'R', 92);
     $y += 16;
 }
 
@@ -383,14 +389,14 @@ $pdf->setFillRgb(243, 230, 211);
 $pdf->setStrokeRgb(184, 138, 100);
 $pdf->rect($marginX, $y, $contentW, 18, 'B');
 $pdf->setFillRgb(80, 50, 30);
-$pdf->text($marginX + 6, $y + 5, 'TOTAL BIAYA TENAGA KERJA LANGSUNG / HARI', 8, 'F2');
+$pdf->text($marginX + 6, $y + 5, 'TOTAL BIAYA TENAGA KERJA LANGSUNG (' . strtoupper($periodeNama) . ')', 8, 'F2');
 $pdf->text($marginX + 422, $y + 5, format_rupiah($p['total_biaya_tenaga_kerja']), 8, 'F2', 'R', 92);
 $y += 28;
 
 // 4. TABEL OVERHEAD PABRIK
 $ensureSpace(75);
 $pdf->setFillRgb(111, 69, 40);
-$pdf->text($marginX, $y, 'C. BIAYA OVERHEAD PABRIK (ASUMSI ' . $p['hari_operasional_bulan'] . ' HARI OPERASIONAL/BULAN)', 9.2, 'F2');
+$pdf->text($marginX, $y, 'C. BIAYA OVERHEAD PABRIK (ALOKASI ' . strtoupper($periodeNama) . ' - ' . $hariPeriodePdf . '/' . $p['hari_operasional_bulan'] . ' HARI)', 9.2, 'F2');
 $y += 14;
 
 $pdf->setFillRgb(139, 94, 60);
@@ -399,7 +405,7 @@ $pdf->setFillRgb(255, 255, 255);
 $pdf->text($marginX + 6, $y + 5, 'No', 7.8, 'F2');
 $pdf->text($marginX + 26, $y + 5, 'Jenis Biaya Overhead', 7.8, 'F2');
 $pdf->text($marginX + 275, $y + 5, 'Biaya / Bulan', 7.8, 'F2', 'R', 92);
-$pdf->text($marginX + 382, $y + 5, 'Alokasi / Hari', 7.8, 'F2', 'R', 92);
+$pdf->text($marginX + 382, $y + 5, 'Alokasi ' . $periodeNama, 7.8, 'F2', 'R', 92);
 $pdf->text($marginX + 486, $y + 5, 'Sumber', 7.2, 'F2');
 $y += 18;
 
@@ -415,7 +421,7 @@ foreach ($ohList as $idx => $oh) {
     $pdf->text($marginX + 6, $y + 4, (string)($idx + 1), 7.6, 'F1');
     $pdf->text($marginX + 26, $y + 4, $pdf->clipText($oh['nama_biaya'], 42), 7.6, 'F1');
     $pdf->text($marginX + 275, $y + 4, format_rupiah($oh['biaya_per_bulan']), 7.6, 'F1', 'R', 92);
-    $pdf->text($marginX + 382, $y + 4, format_rupiah($oh['biaya_per_hari']), 7.6, 'F1', 'R', 92);
+    $pdf->text($marginX + 382, $y + 4, format_rupiah(isset($oh['biaya_periode']) ? $oh['biaya_periode'] : $oh['biaya_per_hari']), 7.6, 'F1', 'R', 92);
     $pdf->text($marginX + 486, $y + 4, $oh['sumber_data'] === 'wawancara' ? 'Wwcr' : 'Est', 7.2, 'F3');
     $y += 16;
 }
@@ -429,51 +435,118 @@ $pdf->text($marginX + 275, $y + 5, format_rupiah($p['total_overhead_bulanan']), 
 $pdf->text($marginX + 382, $y + 5, format_rupiah($p['total_biaya_overhead']), 8, 'F2', 'R', 92);
 $y += 28;
 
-// 5. REKAPITULASI TOTAL BIAYA PRODUKSI & HPP
-$ensureSpace(140);
+// 5. REKAPITULASI TOTAL BIAYA PRODUKSI & BIAYA PER GELAS
+$ensureSpace(165);
 $pdf->setFillRgb(111, 69, 40);
-$pdf->text($marginX, $y, 'D. REKAPITULASI PERHITUNGAN HPP & ANALISIS HARGA JUAL', 9.2, 'F2');
+$pdf->text($marginX, $y, 'D. REKAPITULASI BIAYA PRODUKSI & HPP PER GELAS (JUMLAH PRODUKSI: ' . number_format($p['jumlah_produksi'], 0, ',', '.') . ' GELAS)', 9.0, 'F2');
 $y += 14;
 
-$pdf->setFillRgb(255, 255, 255);
-$pdf->setStrokeRgb(184, 138, 100);
-$pdf->rect($marginX, $y, $contentW, 124, 'B');
+$bbbUnitPdf = isset($p['bbb_per_unit']) ? (float)$p['bbb_per_unit'] : ($p['jumlah_produksi'] > 0 ? round($p['total_biaya_bahan_baku'] / $p['jumlah_produksi'], 2) : 0);
+$btklUnitPdf = isset($p['btkl_per_unit']) ? (float)$p['btkl_per_unit'] : ($p['jumlah_produksi'] > 0 ? round($p['total_biaya_tenaga_kerja'] / $p['jumlah_produksi'], 2) : 0);
+$bopUnitPdf = isset($p['bop_per_unit']) ? (float)$p['bop_per_unit'] : ($p['jumlah_produksi'] > 0 ? round($p['total_biaya_overhead'] / $p['jumlah_produksi'], 2) : 0);
 
-$recap = array(
-    array('Biaya Bahan Baku (' . format_rupiah($p['biaya_bahan_baku_per_unit']) . ' x ' . $p['jumlah_produksi'] . ' gelas)', format_rupiah($p['total_biaya_bahan_baku']), false),
-    array('Biaya Tenaga Kerja Langsung', format_rupiah($p['total_biaya_tenaga_kerja']), false),
-    array('Biaya Overhead Pabrik (' . format_rupiah($p['total_overhead_bulanan']) . ' / ' . $p['hari_operasional_bulan'] . ' hari)', format_rupiah($p['total_biaya_overhead']), false),
-    array('TOTAL BIAYA PRODUKSI', format_rupiah($p['total_biaya_produksi']), true),
-    array('Jumlah Produksi', number_format($p['jumlah_produksi'], 0, ',', '.') . ' gelas', false),
-    array('HPP per Gelas (Total Biaya / Jumlah Produksi)', format_rupiah($p['hpp_per_unit'], 2), true),
-    array('Harga Jual per Gelas', format_rupiah($p['harga_jual_per_unit']), false),
-    array('Selisih Harga Jual - HPP (Margin ' . number_format($p['margin_persen'], 2, ',', '.') . '%)', format_rupiah($p['selisih_per_unit'], 2), true)
+// Header tabel D
+$pdf->setFillRgb(139, 94, 60);
+$pdf->rect($marginX, $y, $contentW, 18, 'F');
+$pdf->setFillRgb(255, 255, 255);
+$pdf->text($marginX + 8, $y + 5, 'Komponen Biaya', 7.8, 'F2');
+$pdf->text($marginX + 275, $y + 5, 'Total Biaya Produksi', 7.8, 'F2', 'R', 110);
+$pdf->text($marginX + 398, $y + 5, 'Biaya / Gelas', 7.8, 'F2', 'R', 114);
+$y += 18;
+
+$recapRows = array(
+    array('Biaya Bahan Baku (BBB)', format_rupiah($p['total_biaya_bahan_baku']), format_rupiah($bbbUnitPdf, 2), false),
+    array('Biaya Tenaga Kerja Langsung (BTKL)', format_rupiah($p['total_biaya_tenaga_kerja']), format_rupiah($btklUnitPdf, 2), false),
+    array('Biaya Overhead Pabrik (BOP - alokasi ' . $hariPeriodePdf . '/' . $p['hari_operasional_bulan'] . ' hr)', format_rupiah($p['total_biaya_overhead']), format_rupiah($bopUnitPdf, 2), false),
+    array('TOTAL BIAYA PRODUKSI & HPP PER GELAS', format_rupiah($p['total_biaya_produksi']), format_rupiah($p['hpp_per_unit'], 2), true),
+    array('Harga Jual per Gelas', '-', format_rupiah($p['harga_jual_per_unit']), false),
+    array('Laba Kotor per Gelas (Margin ' . number_format($p['margin_persen'], 2, ',', '.') . '%)', '-', format_rupiah($p['selisih_per_unit'], 2), true)
 );
 
-$ry = $y + 6;
-foreach ($recap as $idx => $rr) {
-    if ($rr[2]) {
+foreach ($recapRows as $idx => $rr) {
+    if ($rr[3]) {
         $pdf->setFillRgb(243, 230, 211);
-        $pdf->rect($marginX + 1, $ry - 2, $contentW - 2, 15, 'F');
+        $pdf->rect($marginX, $y, $contentW, 17, 'F');
+    } elseif ($idx % 2 === 1) {
+        $pdf->setFillRgb(250, 243, 232);
+        $pdf->rect($marginX, $y, $contentW, 17, 'F');
     }
+    $pdf->setStrokeRgb(217, 185, 155);
+    $pdf->rect($marginX, $y, $contentW, 17, 'S');
     $pdf->setFillRgb(60, 40, 28);
-    $pdf->text($marginX + 10, $ry + 1, $rr[0], 8, $rr[2] ? 'F2' : 'F1');
-    $pdf->text($marginX + 360, $ry + 1, $rr[1], 8.2, $rr[2] ? 'F2' : 'F1', 'R', 152);
-    $ry += 14.5;
+    $pdf->text($marginX + 8, $y + 4, $rr[0], 7.9, $rr[3] ? 'F2' : 'F1');
+    $pdf->text($marginX + 275, $y + 4, $rr[1], 8.0, $rr[3] ? 'F2' : 'F1', 'R', 110);
+    $pdf->text($marginX + 398, $y + 4, $rr[2], 8.0, $rr[3] ? 'F2' : 'F1', 'R', 114);
+    $y += 17;
 }
-$y += 135;
-
-// Catatan Penting: Wawancara vs Estimasi + Non Double Counting
-$ensureSpace(50);
 $pdf->setFillRgb(250, 243, 232);
 $pdf->setStrokeRgb(217, 185, 155);
-$pdf->rect($marginX, $y, $contentW, 46, 'B');
+$pdf->rect($marginX, $y, $contentW, 18, 'B');
+$pdf->setFillRgb(111, 69, 40);
+$pdf->text($marginX + 8, $y + 5, 'Rumus HPP/Gelas: ' . format_rupiah($bbbUnitPdf, 2) . ' + ' . format_rupiah($btklUnitPdf, 2) . ' + ' . format_rupiah($bopUnitPdf, 2) . ' = ' . format_rupiah($p['hpp_per_unit'], 2) . ' / gelas (pembagi = ' . number_format($p['jumlah_produksi'], 0, ',', '.') . ' gelas produksi)', 7.3, 'F2');
+$y += 28;
+
+// 6. RINGKASAN HPP SETIAP PRODUK / VARIAN (Jika tersedia)
+if (count($produkCardsPdf) > 0) {
+    $neededH = 38 + (count($produkCardsPdf) * 16);
+    $ensureSpace($neededH);
+    $pdf->setFillRgb(111, 69, 40);
+    $pdf->text($marginX, $y, 'E. RINGKASAN HPP SETIAP PRODUK / VARIAN (' . strtoupper($periodeNama) . ')', 9.0, 'F2');
+    $y += 14;
+
+    $pdf->setFillRgb(139, 94, 60);
+    $pdf->rect($marginX, $y, $contentW, 18, 'F');
+    $pdf->setFillRgb(255, 255, 255);
+    $pdf->text($marginX + 5, $y + 5, 'Produk / Varian', 7.1, 'F2');
+    $pdf->text($marginX + 116, $y + 5, 'Prod.', 7.1, 'F2', 'R', 36);
+    $pdf->text($marginX + 155, $y + 5, 'BBB/Gls', 7.1, 'F2', 'R', 48);
+    $pdf->text($marginX + 207, $y + 5, 'BTKL/Gls', 7.1, 'F2', 'R', 48);
+    $pdf->text($marginX + 259, $y + 5, 'BOP/Gls', 7.1, 'F2', 'R', 48);
+    $pdf->text($marginX + 311, $y + 5, 'HPP/Gls', 7.1, 'F2', 'R', 54);
+    $pdf->text($marginX + 369, $y + 5, 'Total Biaya', 7.1, 'F2', 'R', 62);
+    $pdf->text($marginX + 435, $y + 5, 'Jual', 7.1, 'F2', 'R', 42);
+    $pdf->text($marginX + 480, $y + 5, 'Laba/Gls', 7.1, 'F2', 'R', 40);
+    $y += 18;
+
+    foreach ($produkCardsPdf as $idx => $pc) {
+        $ensureSpace(18);
+        if ($idx % 2 === 1) {
+            $pdf->setFillRgb(250, 243, 232);
+            $pdf->rect($marginX, $y, $contentW, 16, 'F');
+        }
+        $pdf->setStrokeRgb(230, 214, 196);
+        $pdf->rect($marginX, $y, $contentW, 16, 'S');
+        $pdf->setFillRgb(60, 40, 28);
+        $labelNama = $pc['nama_produk'] . ($pc['resep_khusus'] ? '' : ' *');
+        $pcBbb = isset($pc['bbb_per_unit']) ? $pc['bbb_per_unit'] : 0;
+        $pcBtkl = isset($pc['btkl_per_unit']) ? $pc['btkl_per_unit'] : ($pc['jumlah_produksi'] > 0 ? round($pc['total_btkl'] / $pc['jumlah_produksi'], 2) : 0);
+        $pcBop = isset($pc['bop_per_unit']) ? $pc['bop_per_unit'] : ($pc['jumlah_produksi'] > 0 ? round($pc['total_bop'] / $pc['jumlah_produksi'], 2) : 0);
+        $pdf->text($marginX + 5, $y + 4, $pdf->clipText($labelNama, 22), 6.9, 'F1');
+        $pdf->text($marginX + 116, $y + 4, number_format($pc['jumlah_produksi'], 0, ',', '.'), 6.9, 'F1', 'R', 36);
+        $pdf->text($marginX + 155, $y + 4, format_rupiah($pcBbb, 2), 6.8, 'F1', 'R', 48);
+        $pdf->text($marginX + 207, $y + 4, format_rupiah($pcBtkl, 2), 6.8, 'F1', 'R', 48);
+        $pdf->text($marginX + 259, $y + 4, format_rupiah($pcBop, 2), 6.8, 'F1', 'R', 48);
+        $pdf->text($marginX + 311, $y + 4, format_rupiah($pc['hpp_per_unit'], 2), 6.9, 'F2', 'R', 54);
+        $pdf->text($marginX + 369, $y + 4, format_rupiah($pc['total_biaya_produksi']), 6.8, 'F1', 'R', 62);
+        $pdf->text($marginX + 435, $y + 4, format_rupiah($pc['harga_jual']), 6.8, 'F1', 'R', 42);
+        $pdf->text($marginX + 480, $y + 4, format_rupiah($pc['laba_kotor_per_unit'], 2), 6.8, 'F1', 'R', 40);
+        $y += 16;
+    }
+    $y += 10;
+}
+
+// Catatan Penting: Wawancara vs Estimasi + Non Double Counting
+$ensureSpace(58);
+$pdf->setFillRgb(250, 243, 232);
+$pdf->setStrokeRgb(217, 185, 155);
+$pdf->rect($marginX, $y, $contentW, 54, 'B');
 $pdf->setFillRgb(111, 69, 40);
 $pdf->text($marginX + 10, $y + 6, 'Catatan Sumber Data:', 7.8, 'F2');
 $pdf->setFillRgb(80, 58, 42);
-$pdf->text($marginX + 10, $y + 17, '1. [Wwcr] = Data hasil wawancara pemilik usaha (identitas usaha, jumlah pekerja booth, varian terlaris).', 7.3, 'F1');
-$pdf->text($marginX + 10, $y + 27, '2. [Est] = Data estimasi sementara dan bukan data terverifikasi; dapat diperbarui sewaktu-waktu oleh pemilik.', 7.3, 'F1');
-$pdf->text($marginX + 10, $y + 37, '3. Es batu & kemasan (gelas & sedotan) sudah termasuk dalam Bahan Baku sehingga tidak dihitung ulang di Overhead.', 7.3, 'F1');
+$pdf->text($marginX + 10, $y + 17, '1. [Wwcr] = Data hasil wawancara pemilik usaha (identitas usaha, jumlah pekerja booth, varian terlaris).', 7.2, 'F1');
+$pdf->text($marginX + 10, $y + 27, '2. [Est] = Data estimasi sementara dan bukan data terverifikasi; dapat diperbarui sewaktu-waktu oleh pemilik.', 7.2, 'F1');
+$pdf->text($marginX + 10, $y + 37, '3. Es batu & kemasan (gelas & sedotan) sudah termasuk dalam Bahan Baku sehingga tidak dihitung ulang di Overhead.', 7.2, 'F1');
+$pdf->text($marginX + 10, $y + 45, '4. (*) Varian dengan tanda bintang belum memiliki resep khusus sehingga mengacu sementara pada resep utama.', 7.0, 'F3');
 
 // Footer
 $pdf->setStrokeRgb(217, 185, 155);
